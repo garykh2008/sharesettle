@@ -580,6 +580,31 @@ function App() {
         .eq('id', currentUser.id);
       
       if (error) throw error;
+      
+      // 同步更新所有相關 events 中的 members 資料
+      const updatedEvents = events.map(evt => {
+        let changed = false;
+        const newMembers = evt.members.map(m => {
+          if (m.id === currentUser.id || (m.email && m.email.toLowerCase() === currentUser.email.toLowerCase())) {
+            changed = true;
+            return {
+              ...m,
+              paymentMethods: methods
+            };
+          }
+          return m;
+        });
+
+        if (changed) {
+          // 同步更新到 Supabase
+          supabase.from('events').update({ data: { ...evt, members: newMembers } }).eq('id', evt.id).then();
+          return { ...evt, members: newMembers };
+        }
+        return evt;
+      });
+      
+      setEvents(updatedEvents);
+      
       setToastMsg('個人收款設定已儲存至雲端！');
     } catch (e) {
       console.error("Failed to save profiles to database", e);
