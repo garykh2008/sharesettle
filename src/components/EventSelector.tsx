@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Plus, Users, DollarSign, Calendar, LogOut, CreditCard, Trash2, HelpCircle, Bell, User, Settings, ShieldCheck } from 'lucide-react';
 import type { SplitEvent, UserSession, PaymentMethod, Currency } from '../types';
 import { HelpModal } from './HelpModal';
+import { supabase } from '../supabase';
+import { compressImage } from '../utils';
 
 interface EventSelectorProps {
   events: SplitEvent[];
@@ -92,6 +94,7 @@ export const EventSelector: React.FC<EventSelectorProps> = ({
   };
 
   const [showPaymentEditor, setShowPaymentEditor] = useState(false);
+  const [uploadingQrcode, setUploadingQrcode] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
   const [notificationPermission, setNotificationPermission] = useState<NotificationPermission>(
     typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'default'
@@ -351,6 +354,81 @@ export const EventSelector: React.FC<EventSelectorProps> = ({
                       }}
                       style={{ padding: '4px 8px', fontSize: '12px', height: '28px', width: '100%' }}
                     />
+                  </div>
+                )}
+              </div>
+              
+              {/* QR Code */}
+              <div>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={userPaymentMethods.some(pm => pm.type === 'qrcode')}
+                    onChange={(e) => {
+                      if (e.target.checked) {
+                        setUserPaymentMethods([...userPaymentMethods, { type: 'qrcode', qrCodeUrl: '' }]);
+                      } else {
+                        setUserPaymentMethods(userPaymentMethods.filter(pm => pm.type !== 'qrcode'));
+                      }
+                    }}
+                    style={{ width: '13px', height: '13px', cursor: 'pointer' }}
+                  />
+                  <span>📱 收款 QR Code</span>
+                </label>
+                {userPaymentMethods.some(pm => pm.type === 'qrcode') && (
+                  <div style={{ paddingLeft: '20px', marginTop: '6px' }}>
+                    {userPaymentMethods.find(pm => pm.type === 'qrcode')?.qrCodeUrl ? (
+                      <div style={{ position: 'relative', width: '80px', height: '80px', borderRadius: '8px', overflow: 'hidden', border: '1px solid rgba(255,255,255,0.1)' }}>
+                        <img src={userPaymentMethods.find(pm => pm.type === 'qrcode')?.qrCodeUrl} alt="QR Code" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                        <button
+                          type="button"
+                          onClick={() => setUserPaymentMethods(userPaymentMethods.map(pm => pm.type === 'qrcode' ? { ...pm, qrCodeUrl: '' } : pm))}
+                          style={{ position: 'absolute', top: 0, right: 0, background: 'rgba(0,0,0,0.5)', color: 'white', border: 'none', padding: '2px 6px', cursor: 'pointer', fontSize: '12px' }}
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    ) : (
+                      <div style={{ position: 'relative' }}>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          disabled={uploadingQrcode}
+                          style={{ display: 'block', fontSize: '11px', color: 'var(--text-secondary)' }}
+                          onChange={async (e) => {
+                            const file = e.target.files?.[0];
+                            if (!file || !currentUser.id) return;
+                            try {
+                              setUploadingQrcode(true);
+                              const compressed = await compressImage(file, 600, 600);
+                              const ext = file.name.split('.').pop() || 'jpg';
+                              const fileName = `qrcode_${Date.now()}.${ext}`;
+                              const filePath = `${currentUser.id}/${fileName}`;
+                              
+                              const { error: uploadError } = await supabase.storage
+                                .from('avatars')
+                                .upload(filePath, compressed);
+                                
+                              if (uploadError) throw uploadError;
+                              
+                              const { data: publicUrlData } = supabase.storage
+                                .from('avatars')
+                                .getPublicUrl(filePath);
+                                
+                              if (publicUrlData) {
+                                setUserPaymentMethods(userPaymentMethods.map(pm => pm.type === 'qrcode' ? { ...pm, qrCodeUrl: publicUrlData.publicUrl } : pm));
+                              }
+                            } catch (err) {
+                              console.error("QR Code upload error:", err);
+                              alert("上傳失敗，請重試");
+                            } finally {
+                              setUploadingQrcode(false);
+                            }
+                          }}
+                        />
+                        {uploadingQrcode && <div style={{ fontSize: '11px', color: 'var(--color-primary-light)', marginTop: '4px' }}>上傳中...</div>}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>

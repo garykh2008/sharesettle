@@ -1,8 +1,9 @@
 export interface PaymentMethod {
-  type: 'cash' | 'transfer' | 'linepay';
+  type: 'cash' | 'transfer' | 'linepay' | 'qrcode';
   bankCode?: string;
   bankAccount?: string;
   lineId?: string;
+  qrCodeUrl?: string; // 用於儲存上傳的 QR Code 圖片連結
 }export interface Member {
   id: string;
   name: string;
