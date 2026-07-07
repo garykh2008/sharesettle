@@ -1385,6 +1385,20 @@ export const EventDashboard: React.FC<EventDashboardProps> = ({
                                           {pm.type === 'cash' && <span>💵 現金支付</span>}
                                           {pm.type === 'transfer' && <span>🏦 轉帳：代碼 {pm.bankCode} / 帳號 {pm.bankAccount}</span>}
                                           {pm.type === 'linepay' && <span>💬 Line ID: {pm.lineId}</span>}
+                                          {pm.type === 'qrcode' && pm.qrCodeUrl && (
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                              <span>📱 QR Code:</span>
+                                              <img 
+                                                src={pm.qrCodeUrl} 
+                                                alt="QR Code" 
+                                                style={{ width: '32px', height: '32px', borderRadius: '4px', objectFit: 'cover', cursor: 'zoom-in', border: '1px solid rgba(255,255,255,0.2)' }}
+                                                onClick={(e) => {
+                                                  e.stopPropagation();
+                                                  setPreviewReceiptUrl(pm.qrCodeUrl!);
+                                                }}
+                                              />
+                                            </div>
+                                          )}
                                         </div>
                                       ))}
                                     </div>
