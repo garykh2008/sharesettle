@@ -1,23 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { ArrowLeft, Users, Calendar, DollarSign, Search, ShieldCheck, User } from 'lucide-react';
-import { supabase } from '../supabase';
+import { fetchUserEvents } from '../api/events';
+import { fetchAllProfiles, type ProfileRow } from '../api/profiles';
 import type { SplitEvent } from '../types';
 
 interface AdminDashboardProps {
   onBack: () => void;
 }
 
-interface UserProfile {
-  id: string;
-  email: string;
-  name: string;
-  avatar_url?: string;
-  is_admin: boolean;
-  updated_at: string;
-}
-
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBack }) => {
-  const [users, setUsers] = useState<UserProfile[]>([]);
+  const [users, setUsers] = useState<ProfileRow[]>([]);
   const [events, setEvents] = useState<SplitEvent[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -28,50 +20,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBack }) => {
     const fetchAdminData = async () => {
       try {
         setLoading(true);
-        // 抓取所有使用者
-        const { data: profilesData, error: profilesError } = await supabase
-          .from('profiles')
-          .select('*')
-          .order('updated_at', { ascending: false });
+        const [profilesData, eventsData] = await Promise.all([
+          fetchAllProfiles(),
+          fetchUserEvents(),
+        ]);
 
-        if (profilesError) throw profilesError;
-
-        // 抓取所有活動
-        const { data: eventsData, error: eventsError } = await supabase
-          .from('events')
-          .select('*')
-          .order('created_at', { ascending: false });
-
-        if (eventsError) throw eventsError;
-
-        if (profilesData) {
-          setUsers(profilesData.map((p: any) => ({
-            id: p.id,
-            email: p.email,
-            name: p.name,
-            avatar_url: p.avatar_url,
-            is_admin: p.is_admin || false,
-            updated_at: p.updated_at
-          })));
-        }
-
-        if (eventsData) {
-          setEvents(eventsData.map((d: any) => ({
-            id: d.id,
-            title: d.title,
-            description: d.description,
-            defaultCurrency: d.default_currency,
-            usdToTwdRate: Number(d.usd_to_twd_rate),
-            supportedCurrencies: d.supported_currencies || ['TWD'],
-            settlementCurrency: d.settlement_currency || d.default_currency || 'TWD',
-            exchangeRates: d.exchange_rates,
-            status: d.status as 'active' | 'settled',
-            members: d.members || [],
-            expenses: d.expenses || [],
-            settlements: d.settlements,
-            createdAt: d.created_at
-          })));
-        }
+        setUsers(profilesData);
+        setEvents(eventsData);
       } catch (err: any) {
         console.error(err);
         setError(err.message || '載入後台資料失敗，請確認您具有管理員權限。');

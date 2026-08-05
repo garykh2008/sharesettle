@@ -1,8 +1,10 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { X, User, Camera, Loader2 } from 'lucide-react';
-import { supabase } from '../supabase';
 import type { UserSession, SplitEvent } from '../types';
 import { compressImage } from '../utils';
+import { uploadPublicFile } from '../api/storage';
+import { updateNameAndAvatar } from '../api/profiles';
+import { updateEventMembers } from '../api/events';
 
 interface ProfileModalProps {
   isOpen: boolean;
@@ -75,35 +77,16 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
         // 在前端將大頭貼等比例壓縮至 300px * 300px 以內，避免上傳 5MB 手機照片
         const compressedBlob = await compressImage(selectedFile, 300, 300);
         const fileName = `${currentUser.id}/avatar_${Date.now()}.jpg`;
-        
-        const { error: uploadError } = await supabase.storage
-          .from('avatars')
-          .upload(fileName, compressedBlob, {
-            contentType: 'image/jpeg',
-            cacheControl: '3600',
-            upsert: true
-          });
 
-        if (uploadError) throw uploadError;
-
-        // 取得公開的存取連結
-        const { data: { publicUrl } } = supabase.storage
-          .from('avatars')
-          .getPublicUrl(fileName);
-
-        finalAvatarUrl = publicUrl;
+        finalAvatarUrl = await uploadPublicFile('avatars', fileName, compressedBlob, {
+          contentType: 'image/jpeg',
+          cacheControl: '3600',
+          upsert: true,
+        });
       }
 
       // 2. 更新 Supabase profiles 資料表
-      const { error: profileError } = await supabase
-        .from('profiles')
-        .update({
-          name: name.trim(),
-          avatar_url: finalAvatarUrl
-        })
-        .eq('id', currentUser.id);
-
-      if (profileError) throw profileError;
+      await updateNameAndAvatar(currentUser.id!, name.trim(), finalAvatarUrl);
 
       // 3. 更新當前使用者 Session
       const updatedUser: UserSession = {
@@ -146,12 +129,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             (m) => m.email.toLowerCase() === currentUser.email.toLowerCase() && (m.name !== name.trim() || m.avatarUrl !== finalAvatarUrl)
           );
           if (hasChangedName) {
-            await supabase
-              .from('events')
-              .update({
-                members: evt.members
-              })
-              .eq('id', evt.id);
+            await updateEventMembers(evt.id, evt.members);
           }
         }
       }

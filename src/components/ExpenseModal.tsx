@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, Trash2, Plus, Upload } from 'lucide-react';
 import type { Member, Expense, SplitType, ExpenseSplit, Currency } from '../types';
 import { round, calculateTipSplits, getCurrencySymbol, compressImage } from '../utils';
-import { supabase } from '../supabase';
+import { uploadPublicFile } from '../api/storage';
 
 interface ExpenseModalProps {
   isOpen: boolean;
@@ -111,7 +111,7 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
       setCustomAmounts({ ...initialMap });
 
       setItemInputs([{
-        id: Math.random().toString(36).substring(2, 9),
+        id: crypto.randomUUID(),
         name: '',
         amountStr: '',
         memberIds: []
@@ -284,23 +284,14 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
         for (const file of receiptFiles) {
           // 在前端等比例將收據照片最大邊長壓縮至 1200px (以完美保留發票上的細部文字，同時將檔案大小從 5MB+ 降至 150KB 內)
           const compressedBlob = await compressImage(file, 1200, 1200);
-          const fileName = `${Math.random().toString(36).substring(2, 15)}_${Date.now()}.jpg`;
+          const fileName = `${crypto.randomUUID()}.jpg`;
           const filePath = `${eventId}/${fileName}`;
 
-          const { error } = await supabase.storage
-            .from('receipts')
-            .upload(filePath, compressedBlob, {
-              contentType: 'image/jpeg'
-            });
+          const publicUrl = await uploadPublicFile('receipts', filePath, compressedBlob, {
+            contentType: 'image/jpeg',
+          });
 
-          if (error) throw error;
-
-          // 取得公開 URL
-          const { data: urlData } = supabase.storage
-            .from('receipts')
-            .getPublicUrl(filePath);
-          
-          uploadedUrls.push(urlData.publicUrl);
+          uploadedUrls.push(publicUrl);
         }
       } catch (err: any) {
         console.error('Failed to upload receipt:', err);
@@ -601,7 +592,7 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
                   setSplitType('itemized');
                   if (itemInputs.length === 0) {
                     setItemInputs([{
-                      id: Math.random().toString(36).substring(2, 9),
+                      id: crypto.randomUUID(),
                       name: '',
                       amountStr: '',
                       memberIds: []
@@ -623,7 +614,7 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
                 <button
                   type="button"
                   className="btn btn-secondary"
-                  onClick={() => setItemInputs([...itemInputs, { id: Math.random().toString(36).substring(2, 9), name: '', amountStr: '', memberIds: [] }])}
+                  onClick={() => setItemInputs([...itemInputs, { id: crypto.randomUUID(), name: '', amountStr: '', memberIds: [] }])}
                   style={{ padding: '4px 10px', fontSize: '12px', display: 'flex', alignItems: 'center', gap: '4px' }}
                 >
                   <Plus size={12} /> 新增明細

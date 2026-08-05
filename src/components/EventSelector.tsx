@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Plus, Users, DollarSign, Calendar, LogOut, CreditCard, Trash2, HelpCircle, Bell, User, Settings, ShieldCheck } from 'lucide-react';
 import type { SplitEvent, UserSession, PaymentMethod, Currency } from '../types';
 import { HelpModal } from './HelpModal';
-import { supabase } from '../supabase';
+import { uploadPublicFile } from '../api/storage';
 import { compressImage } from '../utils';
 
 interface EventSelectorProps {
@@ -404,20 +404,9 @@ export const EventSelector: React.FC<EventSelectorProps> = ({
                               const ext = file.name.split('.').pop() || 'jpg';
                               const fileName = `qrcode_${Date.now()}.${ext}`;
                               const filePath = `${currentUser.id}/${fileName}`;
-                              
-                              const { error: uploadError } = await supabase.storage
-                                .from('avatars')
-                                .upload(filePath, compressed);
-                                
-                              if (uploadError) throw uploadError;
-                              
-                              const { data: publicUrlData } = supabase.storage
-                                .from('avatars')
-                                .getPublicUrl(filePath);
-                                
-                              if (publicUrlData) {
-                                setUserPaymentMethods(userPaymentMethods.map(pm => pm.type === 'qrcode' ? { ...pm, qrCodeUrl: publicUrlData.publicUrl } : pm));
-                              }
+
+                              const publicUrl = await uploadPublicFile('avatars', filePath, compressed);
+                              setUserPaymentMethods(userPaymentMethods.map(pm => pm.type === 'qrcode' ? { ...pm, qrCodeUrl: publicUrl } : pm));
                             } catch (err) {
                               console.error("QR Code upload error:", err);
                               alert("上傳失敗，請重試");
