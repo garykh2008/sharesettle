@@ -45,6 +45,7 @@ ShareSettle 是一款專為旅遊、聚餐等多人活動設計的**分帳記帳
 - Supabase Realtime 跨裝置即時同步
 - 新增/編輯/刪除帳目、開始結算、取消結算、已付款確認 等事件推播
 - PWA Service Worker 背景通知（手機鎖屏可接收 OS 系統橫幅）
+- Email 通知（Supabase Edge Function + Resend）：邀請加入活動、開始結算、完全結清 等重要事件，即使沒開著瀏覽器也會收到信
 
 ### 🖼️ 個人大頭貼
 - 上傳照片至 Supabase Storage（`avatars` Bucket）
@@ -169,6 +170,49 @@ create policy "avatars public read" on storage.objects
 create policy "avatars auth upload" on storage.objects
   for insert with check (bucket_id = 'avatars' and auth.uid()::text = (storage.foldername(name))[1]);
 ```
+
+### 5. Email 通知（選用）
+
+Email 通知由 [supabase/functions/notify-event-email](supabase/functions/notify-event-email/index.ts) 這個 Edge Function 負責寄送，透過 [Resend](https://resend.com) 在「邀請加入活動」「開始結算」「完全結清」三種重要事件發生時寄信給相關成員。這一步是選用的——不設定的話，App 其他功能（含瀏覽器通知）不受影響。
+
+**a. 註冊 Resend 並取得 API Key**
+
+到 [resend.com](https://resend.com) 註冊帳號，於 Dashboard 建立 API Key。若要用自己的網域寄信，需額外在 Resend 完成網域 DNS 驗證；測試階段可先用 Resend 提供的 `onboarding@resend.dev` 寄件地址。
+
+**b. 部署 Edge Function**
+
+```bash
+# 安裝 Supabase CLI 並登入（若尚未安裝）
+npm install -g supabase
+supabase login
+supabase link --project-ref <your-project-ref>
+
+# 部署 function
+supabase functions deploy notify-event-email
+```
+
+**c. 設定 Function Secrets**
+
+```bash
+supabase secrets set RESEND_API_KEY=re_xxxxxxxx
+supabase secrets set RESEND_FROM_EMAIL="ShareSettle <onboarding@resend.dev>"
+supabase secrets set SITE_URL=https://your-deployed-app.example.com
+supabase secrets set WEBHOOK_SECRET=<自訂一組隨機字串，避免任何人呼叫此 function 濫發信件>
+```
+
+**d. 建立 Database Webhook**
+
+到 Supabase Dashboard → **Database → Webhooks** → Create a new webhook：
+
+| 設定項 | 值 |
+|--------|-----|
+| Table | `events` |
+| Events | `Update` |
+| Type | HTTP Request |
+| URL | 你部署後的 function URL（`https://<project-ref>.supabase.co/functions/v1/notify-event-email`） |
+| HTTP Headers | 新增 `x-webhook-secret: <與上面 WEBHOOK_SECRET 相同的值>` |
+
+設定完成後，往後每次 `events` table 有 `Update` 都會呼叫此 function；function 內部會自行判斷是否為「重要事件」再決定要不要寄信，其餘變更會直接略過。
 
 ---
 
