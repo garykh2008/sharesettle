@@ -120,13 +120,24 @@ create table profiles (
   name text,
   avatar_url text,
   payment_methods jsonb,
+  is_admin boolean default false,
   updated_at timestamptz default now()
 );
 
--- 分帳活動（含成員、帳目 JSON）
+-- 分帳活動
 create table events (
   id uuid primary key default gen_random_uuid(),
-  data jsonb not null,
+  title text not null,
+  description text,
+  default_currency text,       -- 相容舊版單一匯率活動
+  usd_to_twd_rate numeric,      -- 相容舊版單一匯率活動
+  supported_currencies jsonb,
+  settlement_currency text,
+  exchange_rates jsonb,
+  status text default 'active',
+  members jsonb not null default '[]',
+  expenses jsonb not null default '[]',
+  settlements jsonb,
   created_at timestamptz default now(),
   updated_at timestamptz default now()
 );
@@ -135,6 +146,8 @@ create table events (
 alter table events replica identity full;
 alter publication supabase_realtime add table events;
 ```
+
+**⚠️ 管理員權限提醒**：[AdminDashboard](src/components/AdminDashboard.tsx) 只在前端依 `profiles.is_admin` 決定是否顯示管理後台入口，這**不是**存取控制——實際上任何登入使用者只要能組出對應的 Supabase 查詢，都能讀到 `events` 與 `profiles` 的所有 row，除非資料庫端有對應的 RLS policy 把「讀取全部 row」限制在 `is_admin = true` 的使用者。請務必在 Supabase 後台為這兩個 table 設定 RLS policy（例如：一般使用者只能讀取自己所屬活動 / 自己的 profile，`is_admin = true` 的使用者才能無限制讀取全部 row),不要只依賴前端的 `isAdmin` 判斷。
 
 ### 4. Storage Bucket
 
