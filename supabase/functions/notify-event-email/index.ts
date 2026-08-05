@@ -46,9 +46,8 @@ const RESEND_FROM_EMAIL = Deno.env.get('RESEND_FROM_EMAIL') ?? 'ShareSettle <onb
 const WEBHOOK_SECRET = Deno.env.get('WEBHOOK_SECRET') ?? '';
 const SITE_URL = Deno.env.get('SITE_URL') ?? 'https://example.com';
 
-async function sendEmail(to: string[], subject: string, html: string): Promise<void> {
-  if (to.length === 0) return;
-
+// 寄給單一收件人，失敗只記錄該筆錯誤，不影響其他收件人
+async function sendEmail(to: string, subject: string, html: string): Promise<void> {
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: {
@@ -57,15 +56,21 @@ async function sendEmail(to: string[], subject: string, html: string): Promise<v
     },
     body: JSON.stringify({
       from: RESEND_FROM_EMAIL,
-      to,
+      to: [to],
       subject,
       html,
     }),
   });
 
   if (!res.ok) {
-    console.error('Resend API error:', res.status, await res.text());
+    console.error(`Resend API error for ${to}:`, res.status, await res.text());
   }
+}
+
+// 逐一獨立寄送給每位收件人 (刻意不把所有人塞進同一個 Resend 請求的 to 陣列，
+// 否則其中一人被 Resend 拒絕──例如沙盒模式未驗證網域時──會連帶讓其他人也收不到信)
+function sendEmailToEach(recipients: string[], subject: string, html: string): Promise<void>[] {
+  return recipients.map((to) => sendEmail(to, subject, html));
 }
 
 const emailShell = (title: string, bodyHtml: string) => `
@@ -120,7 +125,7 @@ Deno.serve(async (req) => {
   );
   for (const member of invitedMembers) {
     emailTasks.push(sendEmail(
-      [member.email],
+      member.email,
       `您已被邀請加入 ShareSettle 活動「${newEvent.title}」`,
       emailShell(
         `邀請加入活動：${newEvent.title}`,
@@ -131,7 +136,7 @@ Deno.serve(async (req) => {
 
   // 2. 開始結算 (帳目鎖定)
   if (oldSettlements.length === 0 && newSettlements.length > 0) {
-    emailTasks.push(sendEmail(
+    emailTasks.push(...sendEmailToEach(
       activeMemberEmails(newMembers),
       `活動「${newEvent.title}」已開始結算！`,
       emailShell(
@@ -143,7 +148,7 @@ Deno.serve(async (req) => {
 
   // 3. 完全結清 (歸檔)
   if (newEvent.status === 'settled' && oldEvent.status !== 'settled') {
-    emailTasks.push(sendEmail(
+    emailTasks.push(...sendEmailToEach(
       activeMemberEmails(newMembers),
       `活動「${newEvent.title}」已完全結清！`,
       emailShell(
