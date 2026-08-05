@@ -11,6 +11,7 @@ import { HelpModal } from './HelpModal';
 
 interface EventDashboardProps {
   event: SplitEvent;
+  allEvents: SplitEvent[];
   onBack: () => void;
   onUpdateEvent: (updatedEvent: SplitEvent) => void;
   currentUser: UserSession;
@@ -18,6 +19,7 @@ interface EventDashboardProps {
 
 export const EventDashboard: React.FC<EventDashboardProps> = ({
   event,
+  allEvents,
   onBack,
   onUpdateEvent,
   currentUser,
@@ -147,6 +149,7 @@ export const EventDashboard: React.FC<EventDashboardProps> = ({
         {activeTab === 'members' && (
           <MembersTab
             event={event}
+            allEvents={allEvents}
             currentUser={currentUser}
             onUpdateEvent={onUpdateEvent}
             notify={notify}

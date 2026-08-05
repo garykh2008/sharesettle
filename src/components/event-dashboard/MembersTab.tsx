@@ -1,23 +1,45 @@
-import React, { useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { Plus, Trash2, History } from 'lucide-react';
 import type { Member, SplitEvent, UserSession } from '../../types';
 import { searchProfileByEmailOrPrefix } from '../../api/profiles';
 import { LinkAccountModal } from './LinkAccountModal';
 
 interface MembersTabProps {
   event: SplitEvent;
+  allEvents: SplitEvent[];
   currentUser: UserSession;
   onUpdateEvent: (updatedEvent: SplitEvent) => void;
   notify: (msg: string, durationMs?: number) => void;
   onPreviewAvatar: (url: string) => void;
 }
 
-export const MembersTab: React.FC<MembersTabProps> = ({ event, currentUser, onUpdateEvent, notify, onPreviewAvatar }) => {
+export const MembersTab: React.FC<MembersTabProps> = ({ event, allEvents, currentUser, onUpdateEvent, notify, onPreviewAvatar }) => {
   const [showAddMember, setShowAddMember] = useState(false);
   const [newMemberName, setNewMemberName] = useState('');
   const [newMemberEmail, setNewMemberEmail] = useState('');
   const [memberError, setMemberError] = useState('');
   const [linkModalTarget, setLinkModalTarget] = useState<Member | null>(null);
+
+  // 曾在其他活動一起記帳過、但尚未加入本活動的已註冊成員 (依 email 去重)
+  const knownMembers = useMemo(() => {
+    const currentEmails = new Set(
+      event.members.filter((m) => m.email).map((m) => m.email.toLowerCase())
+    );
+    const seen = new Map<string, Member>();
+
+    for (const evt of allEvents) {
+      if (evt.id === event.id) continue;
+      for (const m of evt.members) {
+        if (!m.email || m.isTemporary) continue;
+        const emailKey = m.email.toLowerCase();
+        if (emailKey === currentUser.email.toLowerCase()) continue;
+        if (currentEmails.has(emailKey)) continue;
+        if (!seen.has(emailKey)) seen.set(emailKey, m);
+      }
+    }
+
+    return Array.from(seen.values());
+  }, [allEvents, event, currentUser]);
 
   // 新增成員/發送邀請
   const handleAddMember = async (e: React.FormEvent) => {
@@ -146,6 +168,52 @@ export const MembersTab: React.FC<MembersTabProps> = ({ event, currentUser, onUp
           {memberError && (
             <div className="alert-banner alert-banner-warning" style={{ fontSize: '13px', padding: '6px 10px', marginBottom: '12px' }}>
               {memberError}
+            </div>
+          )}
+
+          {knownMembers.length > 0 && (
+            <div style={{ marginBottom: '16px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '8px' }}>
+                <History size={12} /> 曾一起記帳過的成員(點擊快速帶入)
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                {knownMembers.map((m) => (
+                  <button
+                    type="button"
+                    key={m.email}
+                    onClick={() => {
+                      setNewMemberName(m.name);
+                      setNewMemberEmail(m.email);
+                      setMemberError('');
+                    }}
+                    className="btn btn-secondary"
+                    style={{ padding: '6px 10px', fontSize: '12px', display: 'flex', alignItems: 'center', gap: '6px', border: '1px solid var(--border-color)' }}
+                  >
+                    <div
+                      style={{
+                        width: '18px',
+                        height: '18px',
+                        borderRadius: '50%',
+                        background: 'var(--gradient-primary)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontWeight: 'bold',
+                        fontSize: '9px',
+                        overflow: 'hidden',
+                        flexShrink: 0,
+                      }}
+                    >
+                      {m.avatarUrl ? (
+                        <img src={m.avatarUrl} alt="Avatar" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                      ) : (
+                        m.name[0]?.toUpperCase()
+                      )}
+                    </div>
+                    {m.name}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
 

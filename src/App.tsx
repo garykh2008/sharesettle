@@ -518,6 +518,7 @@ function App() {
           ) : currentEvent ? (
             <EventDashboard
               event={currentEvent}
+              allEvents={events}
               onBack={() => setSelectedEventId(null)}
               onUpdateEvent={handleUpdateEvent}
               currentUser={currentUser}
