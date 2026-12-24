@@ -1,8 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { X, Trash2, Plus, Upload } from 'lucide-react';
+import { X, Trash2, Plus, Upload, ChevronDown, ChevronUp } from 'lucide-react';
 import type { Member, Expense, SplitType, ExpenseSplit, Currency } from '../types';
-import { round, calculateTipSplits, getCurrencySymbol, compressImage } from '../utils';
+import { round, calculateTipSplits, getCurrencySymbol, formatMoney, compressImage } from '../utils';
 import { uploadPublicFile } from '../api/storage';
+
+// 使用者所在時區的今天 (YYYY-MM-DD)；toISOString 是 UTC，台灣早上 8 點前會變成前一天
+const getToday = () => new Date().toLocaleDateString('sv-SE');
+
+const lastCurrencyKey = (eventId: string) => `sharesettle_last_currency_${eventId}`;
 
 interface ExpenseModalProps {
   isOpen: boolean;
@@ -31,7 +36,8 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
   const [amountStr, setAmountStr] = useState('');
   const [paidById, setPaidById] = useState('');
   const [currency, setCurrency] = useState<Currency>(defaultCurrency);
-  const [date, setDate] = useState(new Date().toISOString().substring(0, 10));
+  const [date, setDate] = useState(getToday);
+  const [showMore, setShowMore] = useState(false);
   
   const [splitType, setSplitType] = useState<SplitType>('equal');
   // 記錄哪些成員被選中（適用於平分與部分平分）
@@ -52,6 +58,7 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
   // 僅在開啟視窗或切換編輯對象時執行；members 會隨即時同步更新，若列為依賴會清空填寫中的內容
   useEffect(() => {
     if (!isOpen) return;
+    setShowMore(!!expenseToEdit);
     if (expenseToEdit) {
       // 取得目前有效的成員 ID 集合（用於過濾殘留的舊 temp ID）
       const validMemberIds = new Set(members.map((m) => m.id));
@@ -103,8 +110,10 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
       setLocalPreviewUrls([]);
       setAmountStr('');
       setPaidById(currentMemberId || members[0]?.id || '');
-      setCurrency(defaultCurrency);
-      setDate(new Date().toISOString().substring(0, 10));
+      // 沿用此活動上次記帳的幣別，出國期間不必每筆重選
+      const lastCurrency = localStorage.getItem(lastCurrencyKey(eventId)) as Currency | null;
+      setCurrency(lastCurrency && supportedCurrencies.includes(lastCurrency) ? lastCurrency : defaultCurrency);
+      setDate(getToday());
       setSplitType('equal');
       setSelectedMemberIds(members.map((m) => m.id));
       
@@ -332,6 +341,8 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
       return split;
     });
 
+    if (!expenseToEdit) localStorage.setItem(lastCurrencyKey(eventId), currency);
+
     onSave({
       title: title.trim(),
       amount: totalAmount,
@@ -375,6 +386,24 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
   };
 
   const formStatus = validateForm();
+  const isUntouched = !title && !amountStr && splitType === 'equal';
+  const receiptCount = receiptUrls.length + localPreviewUrls.length;
+
+  // 自己排在付款人選項的第一位
+  const payerOptions = [...members].sort(
+    (a, b) => Number(b.id === currentMemberId) - Number(a.id === currentMemberId)
+  );
+
+  const getSplitSummary = (): string => {
+    if (splitType === 'custom') return '個別自訂金額';
+    if (splitType === 'itemized') return '依明細分攤';
+    const count = splitType === 'equal' ? members.length : selectedMemberIds.length;
+    const label = splitType === 'equal' ? `全員平分 (${count} 人)` : `部分平分 (${count} 人)`;
+    return totalAmount > 0 && count > 0
+      ? `${label}，每人約 ${formatMoney(round(totalAmount / count), currency)}`
+      : label;
+  };
+  const splitSummary = getSplitSummary();
 
   return (
     <div className="modal-overlay animate-fade-in">
@@ -389,78 +418,119 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
         </div>
 
         <div className="modal-body">
-          {/* 基本輸入欄位 */}
+          {/* 快速記帳欄位：多數帳目只需要填這裡 */}
+          <div style={{ display: 'grid', gridTemplateColumns: '3fr 2fr', gap: '12px' }} className="form-group">
+            <div>
+              <label className="form-label" htmlFor="expense-amount">
+                {splitType === 'custom' || splitType === 'itemized'
+                  ? (isAutoTipMode
+                      ? `金額 (已分配小費差額 ${calculatedTip.toFixed(2)})`
+                      : '金額 (留空自動採用加總)')
+                  : '金額'
+                }
+              </label>
+              <input
+                id="expense-amount"
+                type="number"
+                inputMode="decimal"
+                className="input-field"
+                placeholder={(splitType === 'custom' || splitType === 'itemized') ? baseAmountsSum.toFixed(2) : "0"}
+                step="0.01"
+                value={amountStr}
+                onChange={(e) => setAmountStr(e.target.value)}
+                autoFocus={!expenseToEdit}
+                style={{ fontSize: '22px', fontWeight: 'bold' }}
+              />
+            </div>
+            <div>
+              <label className="form-label" htmlFor="expense-currency">幣別</label>
+              <select
+                id="expense-currency"
+                className="input-field select-field"
+                value={currency}
+                onChange={(e) => setCurrency(e.target.value as Currency)}
+                style={{ height: 'calc(100% - 28px)' }}
+              >
+                {supportedCurrencies.map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+
           <div className="form-group">
-            <label className="form-label">項目名稱 *</label>
+            <label className="form-label" htmlFor="expense-title">項目名稱</label>
             <input
+              id="expense-title"
               type="text"
               className="input-field"
-              placeholder="例如：週末聚餐、民宿費用"
+              placeholder="例如：午餐、計程車"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
             />
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '12px' }} className="form-group">
-            <div>
-              <label className="form-label">
-                {splitType === 'custom' || splitType === 'itemized'
-                  ? (isAutoTipMode 
-                      ? `總金額 (已分配小費差額 ${calculatedTip.toFixed(2)}) *` 
-                      : '總金額 (留空自動採用加總) *')
-                  : '總金額 *'
-                }
-              </label>
-              <input
-                type="number"
-                className="input-field"
-                placeholder={(splitType === 'custom' || splitType === 'itemized') ? baseAmountsSum.toFixed(2) : "0.00"}
-                step="0.01"
-                value={amountStr}
-                onChange={(e) => setAmountStr(e.target.value)}
-              />
-            </div>
-            <div>
-              <label className="form-label">幣別</label>
-              <select
-                className="input-field select-field"
-                value={currency}
-                onChange={(e) => setCurrency(e.target.value as Currency)}
-              >
-                {supportedCurrencies.map((c) => (
-                  <option key={c} value={c}>
-                    {c} {getCurrencySymbol(c)}
-                  </option>
-                ))}
-              </select>
+          <div className="form-group">
+            <span className="form-label" id="expense-payer-label" style={{ display: 'block' }}>誰付的？</span>
+            <div role="radiogroup" aria-labelledby="expense-payer-label" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+              {payerOptions.map((m) => {
+                const isPayer = m.id === paidById;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={isPayer}
+                    onClick={() => setPaidById(m.id)}
+                    style={{
+                      padding: '9px 16px',
+                      borderRadius: '20px',
+                      border: `1px solid ${isPayer ? 'var(--color-primary)' : 'var(--border-color)'}`,
+                      background: isPayer ? 'var(--color-primary)' : 'rgba(255,255,255,0.03)',
+                      color: isPayer ? 'white' : 'var(--text-secondary)',
+                      fontSize: '14px',
+                      fontWeight: '600',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {m.id === currentMemberId ? '我' : m.name}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }} className="form-group">
-            <div>
-              <label className="form-label">付款人 *</label>
-              <select
-                className="input-field select-field"
-                value={paidById}
-                onChange={(e) => setPaidById(e.target.value)}
-              >
-                <option value="" disabled>選擇付款人</option>
-                {members.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="form-label">交易日期</label>
-              <input
-                type="date"
-                className="input-field"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-              />
-            </div>
+          {/* 目前的分攤與日期設定摘要，點擊展開更多選項 */}
+          <button
+            type="button"
+            aria-expanded={showMore}
+            onClick={() => setShowMore((v) => !v)}
+            style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', padding: '12px 14px', borderRadius: '10px', border: '1px solid var(--border-color)', background: 'rgba(255,255,255,0.02)', color: 'var(--text-primary)', textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit' }}
+          >
+            <span>
+              <span style={{ display: 'block', fontSize: '14px', fontWeight: '600' }}>{splitSummary}</span>
+              <span style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginTop: '2px' }}>
+                {date === getToday() ? '今天' : date}
+                {receiptCount > 0 ? ` · ${receiptCount} 張收據` : ''}
+              </span>
+            </span>
+            <span style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '13px', color: 'var(--color-primary-light)', flexShrink: 0 }}>
+              {showMore ? '收合' : '更多選項'}
+              {showMore ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+            </span>
+          </button>
+
+          {showMore && (
+          <div className="animate-fade-in" style={{ marginTop: '20px' }}>
+          <div className="form-group">
+            <label className="form-label" htmlFor="expense-date">交易日期</label>
+            <input
+              id="expense-date"
+              type="date"
+              className="input-field"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+            />
           </div>
 
           {/* 收據上傳欄位 */}
@@ -819,8 +889,11 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
             )}
           </div>
 
-          {/* 錯誤/警告提示 */}
-          {!formStatus.valid && formStatus.errorMsg && (
+          </div>
+          )}
+
+          {/* 錯誤/警告提示 (尚未開始填寫時不顯示) */}
+          {!formStatus.valid && formStatus.errorMsg && !isUntouched && (
             <div className="alert-banner alert-banner-warning" style={{ marginTop: '16px', fontSize: '13px' }}>
               <span>{formStatus.errorMsg}</span>
             </div>

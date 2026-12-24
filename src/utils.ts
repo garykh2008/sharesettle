@@ -207,6 +207,25 @@ export function calculateSettlements(event: SplitEvent): SettlementTransaction[]
   return transactions;
 }
 
+// 指定成員尚未完成的應收(正)/應付(負)淨額與相關轉帳。
+// 結算開始後以鎖定的轉帳方案為準，並扣除已支付的項目
+export function getMemberBalance(
+  event: SplitEvent,
+  memberId: string
+): { net: number; transfers: SettlementTransaction[] } {
+  const pending = event.settlements && event.settlements.length > 0
+    ? event.settlements.filter((s) => !s.paid)
+    : calculateSettlements(event);
+  const transfers = pending.filter((t) => t.fromId === memberId || t.toId === memberId);
+  const net = round(transfers.reduce((sum, t) => sum + (t.toId === memberId ? t.amount : -t.amount), 0));
+  return { net, transfers };
+}
+
+// 顯示用金額：加上千分位，沒有小數時不顯示 .00
+export function formatMoney(amount: number, currency: Currency): string {
+  return `${getCurrencySymbol(currency)}${amount.toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
+}
+
 export function getCurrencySymbol(c: Currency): string {
   if (c === 'USD') return 'US$';
   if (c === 'JPY') return '¥';

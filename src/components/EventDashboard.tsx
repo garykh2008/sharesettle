@@ -3,6 +3,7 @@ import { ArrowLeft, Share2, Settings, HelpCircle, CheckCircle2 } from 'lucide-re
 import type { SplitEvent, UserSession } from '../types';
 import { ExpensesTab } from './event-dashboard/ExpensesTab';
 import { SettlementTab } from './event-dashboard/SettlementTab';
+import { MyBalanceCard } from './event-dashboard/MyBalanceCard';
 import { MembersTab } from './event-dashboard/MembersTab';
 import { EventSettingsPanel } from './event-dashboard/EventSettingsPanel';
 import { ReceiptLightbox } from './event-dashboard/ReceiptLightbox';
@@ -97,6 +98,14 @@ export const EventDashboard: React.FC<EventDashboardProps> = ({
           }}
           onCancel={() => setShowSettings(false)}
           notify={notify}
+        />
+      )}
+
+      {activeTab !== 'settlement' && (
+        <MyBalanceCard
+          event={event}
+          currentUser={currentUser}
+          onOpenSettlement={() => setActiveTab('settlement')}
         />
       )}
 

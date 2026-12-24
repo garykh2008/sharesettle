@@ -4,6 +4,8 @@ import {
   convertCurrency,
   calculateTipSplits,
   calculateSettlements,
+  formatMoney,
+  getMemberBalance,
 } from './utils';
 import type { SplitEvent } from './types';
 
@@ -243,5 +245,41 @@ describe('calculateSettlements', () => {
       ],
     });
     expect(calculateSettlements(event)).toEqual([]);
+  });
+});
+
+describe('getMemberBalance', () => {
+  const event: SplitEvent = {
+    id: 'e', title: 'Trip', supportedCurrencies: ['TWD'], settlementCurrency: 'TWD', exchangeRates: { TWD: 1 },
+    members: ['a', 'b', 'c'].map((id) => ({ id, name: id, email: `${id}@x.com` })),
+    expenses: [{
+      id: 'x', title: 'Dinner', amount: 900, paidById: 'a', currency: 'TWD', date: '2026-01-01', splitType: 'equal',
+      splits: ['a', 'b', 'c'].map((memberId) => ({ memberId, amount: 300 })),
+    }],
+    createdAt: '2026-01-01',
+  };
+
+  it('reports what each member owes or receives before settling', () => {
+    expect(getMemberBalance(event, 'a').net).toBe(600);
+    expect(getMemberBalance(event, 'b')).toEqual({ net: -300, transfers: [{ fromId: 'b', toId: 'a', amount: 300 }] });
+  });
+
+  it('excludes transfers already paid once settlement has started', () => {
+    const settling = {
+      ...event,
+      settlements: [
+        { fromId: 'b', toId: 'a', amount: 300, paid: true },
+        { fromId: 'c', toId: 'a', amount: 300, paid: false },
+      ],
+    };
+    expect(getMemberBalance(settling, 'a').net).toBe(300);
+    expect(getMemberBalance(settling, 'b').net).toBe(0);
+  });
+});
+
+describe('formatMoney', () => {
+  it('adds separators and only shows decimals when needed', () => {
+    expect(formatMoney(12000, 'JPY')).toBe('¥12,000');
+    expect(formatMoney(33.5, 'TWD')).toBe('NT$33.5');
   });
 });

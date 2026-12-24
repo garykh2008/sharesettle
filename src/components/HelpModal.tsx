@@ -81,7 +81,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
                 <div style={{ display: 'flex', gap: '10px' }}>
                   <div style={{ width: '22px', height: '22px', borderRadius: '50%', background: 'rgba(0,242,254,0.12)', color: 'var(--color-primary-light)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '11px', fontWeight: 'bold', flexShrink: 0 }}>3</div>
                   <div>
-                    <strong>記帳與結清</strong>：點擊「記一筆」新增消費。旅程結束後，切換到「結算分析」進行鎖定，系統會自動規劃最少轉帳次數的建議方案。
+                    <strong>記帳與結清</strong>：點擊「記一筆」，填金額和項目就能存檔（預設由您付款、全員平分），其他設定在「更多選項」。旅程結束後，切換到「結算分析」進行鎖定，系統會自動規劃最少轉帳次數的建議方案。
                   </div>
                 </div>
               </div>
