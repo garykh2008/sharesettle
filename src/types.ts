@@ -11,6 +11,7 @@ export interface PaymentMethod {
   paymentMethods?: PaymentMethod[];
   status?: 'active' | 'pending';
   isTemporary?: boolean;
+  archived?: boolean; // 該成員已將活動封存 (僅影響自己的活動列表)
   avatarUrl?: string; // 頭像 Public URL
 }
 export type SplitType = 'equal' | 'selected_equal' | 'custom' | 'itemized';

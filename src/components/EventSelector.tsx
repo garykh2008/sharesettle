@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Plus, Users, DollarSign, Calendar, LogOut, CreditCard, Trash2, HelpCircle, Bell, User, Settings, ShieldCheck } from 'lucide-react';
+import { Plus, Users, DollarSign, Calendar, LogOut, CreditCard, Trash2, HelpCircle, Bell, User, Settings, ShieldCheck, Archive, ArchiveRestore, ChevronDown, ChevronUp } from 'lucide-react';
 import type { SplitEvent, UserSession, PaymentMethod, Currency } from '../types';
 import { HelpModal } from './HelpModal';
 import { uploadPublicFile } from '../api/storage';
-import { compressImage } from '../utils';
+import { compressImage, formatMoney, getMemberBalance } from '../utils';
 
 const eventActionStyle: React.CSSProperties = {
   display: 'flex', alignItems: 'center', gap: '4px', padding: '6px 4px', marginLeft: '8px',
@@ -25,6 +25,7 @@ interface EventSelectorProps {
   onSaveUserPaymentMethods: (methods: PaymentMethod[]) => void;
   onDeleteEvent: (eventId: string) => void;
   onLeaveEvent: (eventId: string) => void;
+  onArchiveEvent: (eventId: string, archived: boolean) => void;
   onAcceptInvite?: (eventId: string) => void;
   onDeclineInvite?: (eventId: string) => void;
   onShowProfileModal: () => void;
@@ -40,11 +41,13 @@ export const EventSelector: React.FC<EventSelectorProps> = ({
   onSaveUserPaymentMethods,
   onDeleteEvent,
   onLeaveEvent,
+  onArchiveEvent,
   onAcceptInvite,
   onDeclineInvite,
   onShowProfileModal,
   onShowAdmin,
 }) => {
+  const [showArchived, setShowArchived] = useState(false);
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [title, setTitle] = useState('');
   const [desc, setDesc] = useState('');
@@ -139,6 +142,109 @@ export const EventSelector: React.FC<EventSelectorProps> = ({
     const me = evt.members.find((m) => m.email.toLowerCase() === currentUser.email.toLowerCase());
     return me && (me.status === 'active' || !me.status);
   });
+
+  const findMe = (evt: SplitEvent) =>
+    evt.members.find((m) => m.email.toLowerCase() === currentUser.email.toLowerCase());
+  const isArchived = (evt: SplitEvent) => findMe(evt)?.archived === true;
+
+  const visibleEvents = activeEvents.filter((evt) => !isArchived(evt));
+  const archivedEvents = activeEvents.filter(isArchived);
+
+  // 還有未結清款項時先提醒，避免封存後忘記付款或收款
+  const handleArchiveClick = (evt: SplitEvent) => {
+    if (isArchived(evt)) {
+      onArchiveEvent(evt.id, false);
+      return;
+    }
+    const me = findMe(evt);
+    const net = me ? getMemberBalance(evt, me.id).net : 0;
+    if (net !== 0) {
+      const currency = evt.settlementCurrency || evt.defaultCurrency || 'TWD';
+      const owed = `${net < 0 ? '應付' : '應收'} ${formatMoney(Math.abs(net), currency)}`;
+      if (!window.confirm(`您在「${evt.title}」還有${owed} 尚未結清，確定要封存嗎？`)) return;
+    }
+    onArchiveEvent(evt.id, true);
+  };
+
+  const renderEventCard = (evt: SplitEvent) => (
+    <div
+      key={evt.id}
+      className="card-glass"
+      onClick={() => onSelectEvent(evt.id)}
+      style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '10px' }}
+    >
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
+        <h3 style={{ fontSize: '17px', fontWeight: '600', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
+          {evt.title}
+          {evt.status === 'settled' && (
+            <span className="badge badge-emerald" style={{ textTransform: 'none', fontSize: '9px', padding: '1px 5px' }}>
+              已結清
+            </span>
+          )}
+        </h3>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+          <span className={`badge ${evt.defaultCurrency === 'USD' ? 'badge-indigo' : 'badge-emerald'}`}>
+            {evt.defaultCurrency}
+          </span>
+        </div>
+      </div>
+      {evt.description && (
+        <p style={{ color: 'var(--text-secondary)', fontSize: '13px', lineClamp: 2, WebkitLineClamp: 2, display: '-webkit-box', WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+          {evt.description}
+        </p>
+      )}
+      <div style={{ display: 'flex', gap: '16px', color: 'var(--text-muted)', fontSize: '12px', marginTop: '4px', borderTop: '1px solid rgba(255,255,255,0.03)', paddingTop: '10px' }}>
+        <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+          <Users size={12} /> {evt.members.length} 位成員
+        </span>
+        <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+          <DollarSign size={12} /> {evt.expenses.length} 筆款項
+        </span>
+        <span style={{ display: 'flex', alignItems: 'center', gap: '4px', marginLeft: 'auto' }}>
+          <Calendar size={12} /> {new Date(evt.createdAt).toLocaleDateString()}
+        </span>
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '4px', marginTop: '-6px', marginBottom: '-8px' }}>
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            handleArchiveClick(evt);
+          }}
+          style={{ ...eventActionStyle, color: 'var(--text-secondary)' }}
+        >
+          {isArchived(evt) ? <><ArchiveRestore size={13} /> 取消封存</> : <><Archive size={13} /> 封存</>}
+        </button>
+        {evt.createdBy === currentUser.id ? (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              if (window.confirm(`確定要刪除「${evt.title}」嗎？所有成員的帳目都會永久刪除，無法復原。`)) {
+                onDeleteEvent(evt.id);
+              }
+            }}
+            style={{ ...eventActionStyle, color: 'var(--color-danger)' }}
+          >
+            <Trash2 size={13} /> 刪除
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              if (window.confirm(`確定要退出「${evt.title}」嗎？活動和其他成員的帳目都會保留。`)) {
+                onLeaveEvent(evt.id);
+              }
+            }}
+            style={{ ...eventActionStyle, color: 'var(--text-secondary)' }}
+          >
+            <LogOut size={13} /> 退出
+          </button>
+        )}
+      </div>
+    </div>
+  );
 
   const pendingInvites = events.filter((evt) => {
     const me = evt.members.find((m) => m.email.toLowerCase() === currentUser.email.toLowerCase());
@@ -524,10 +630,10 @@ export const EventSelector: React.FC<EventSelectorProps> = ({
 
           <h2 style={{ fontSize: '18px', marginBottom: '16px' }}>您的分帳活動</h2>
 
-          {activeEvents.length === 0 ? (
+          {visibleEvents.length === 0 ? (
             <div className="card-glass" style={{ textAlign: 'center', padding: '48px 24px', color: 'var(--text-secondary)' }}>
               <CreditCard size={48} style={{ margin: '0 auto 16px', opacity: 0.4, color: 'var(--color-primary-light)' }} />
-              <p style={{ fontWeight: '500', marginBottom: '8px' }}>尚無分帳活動</p>
+              <p style={{ fontWeight: '500', marginBottom: '8px' }}>{archivedEvents.length > 0 ? '目前沒有進行中的活動' : '尚無分帳活動'}</p>
               <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginBottom: '20px' }}>
                 您可以點擊上方「建立新活動」來開始，或向朋友索取分享連結/代碼。
               </p>
@@ -537,73 +643,28 @@ export const EventSelector: React.FC<EventSelectorProps> = ({
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              {activeEvents.map((evt) => (
-                <div
-                  key={evt.id}
-                  className="card-glass"
-                  onClick={() => onSelectEvent(evt.id)}
-                  style={{ cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '10px' }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
-                    <h3 style={{ fontSize: '17px', fontWeight: '600', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
-                      {evt.title}
-                      {evt.status === 'settled' && (
-                        <span className="badge badge-emerald" style={{ textTransform: 'none', fontSize: '9px', padding: '1px 5px' }}>
-                          已結清
-                        </span>
-                      )}
-                    </h3>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                      <span className={`badge ${evt.defaultCurrency === 'USD' ? 'badge-indigo' : 'badge-emerald'}`}>
-                        {evt.defaultCurrency}
-                      </span>
-                    </div>
-                  </div>
-                  {evt.description && (
-                    <p style={{ color: 'var(--text-secondary)', fontSize: '13px', lineClamp: 2, WebkitLineClamp: 2, display: '-webkit-box', WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-                      {evt.description}
-                    </p>
-                  )}
-                  <div style={{ display: 'flex', gap: '16px', color: 'var(--text-muted)', fontSize: '12px', marginTop: '4px', borderTop: '1px solid rgba(255,255,255,0.03)', paddingTop: '10px' }}>
-                    <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                      <Users size={12} /> {evt.members.length} 位成員
-                    </span>
-                    <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                      <DollarSign size={12} /> {evt.expenses.length} 筆款項
-                    </span>
-                    <span style={{ display: 'flex', alignItems: 'center', gap: '4px', marginLeft: 'auto' }}>
-                      <Calendar size={12} /> {new Date(evt.createdAt).toLocaleDateString()}
-                    </span>
-                    {evt.createdBy === currentUser.id ? (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          if (window.confirm(`確定要刪除「${evt.title}」嗎？所有成員的帳目都會永久刪除，無法復原。`)) {
-                            onDeleteEvent(evt.id);
-                          }
-                        }}
-                        style={{ ...eventActionStyle, color: 'var(--color-danger)' }}
-                      >
-                        <Trash2 size={13} /> 刪除
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          if (window.confirm(`確定要退出「${evt.title}」嗎？活動和其他成員的帳目都會保留。`)) {
-                            onLeaveEvent(evt.id);
-                          }
-                        }}
-                        style={{ ...eventActionStyle, color: 'var(--text-secondary)' }}
-                      >
-                        <LogOut size={13} /> 退出
-                      </button>
-                    )}
-                  </div>
+              {visibleEvents.map(renderEventCard)}
+            </div>
+          )}
+
+          {archivedEvents.length > 0 && (
+            <div style={{ marginTop: '20px' }}>
+              <button
+                type="button"
+                aria-expanded={showArchived}
+                onClick={() => setShowArchived((v) => !v)}
+                style={{ width: '100%', display: 'flex', alignItems: 'center', gap: '8px', padding: '12px 4px', background: 'none', border: 'none', color: 'var(--text-secondary)', fontFamily: 'inherit', fontSize: '14px', fontWeight: '600', cursor: 'pointer' }}
+              >
+                <Archive size={15} /> 已封存 ({archivedEvents.length})
+                <span style={{ marginLeft: 'auto', display: 'flex' }}>
+                  {showArchived ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                </span>
+              </button>
+              {showArchived && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '4px' }}>
+                  {archivedEvents.map(renderEventCard)}
                 </div>
-              ))}
+              )}
             </div>
           )}
         </div>

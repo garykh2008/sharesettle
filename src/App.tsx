@@ -496,6 +496,22 @@ function App() {
     setTimeout(() => setShowToast(false), 4000);
   };
 
+  // 封存 / 取消封存活動：記在自己的成員資料，只影響自己的列表，並跨裝置同步
+  const handleArchiveEvent = (eventId: string, archived: boolean) => {
+    const evt = events.find((e) => e.id === eventId);
+    if (!evt || !currentUser) return;
+
+    handleUpdateEvent({
+      ...evt,
+      members: evt.members.map((m) =>
+        m.email.toLowerCase() === currentUser.email.toLowerCase() ? { ...m, archived } : m
+      ),
+    });
+    setToastMsg(archived ? `已封存「${evt.title}」，可在列表下方找到。` : `已將「${evt.title}」移回活動列表。`);
+    setShowToast(true);
+    setTimeout(() => setShowToast(false), 3000);
+  };
+
   // 刪除 (建立者) 或退出 (其他成員) 活動；雲端成功後才從列表移除
   const removeEvent = async (id: string, action: (id: string) => Promise<void>, label: string) => {
     const title = events.find((e) => e.id === id)?.title;
@@ -568,6 +584,7 @@ function App() {
               onSaveUserPaymentMethods={handleSaveUserPaymentMethods}
               onDeleteEvent={handleDeleteEvent}
               onLeaveEvent={handleLeaveEvent}
+              onArchiveEvent={handleArchiveEvent}
               onAcceptInvite={handleAcceptInvite}
               onDeclineInvite={handleDeclineInvite}
               onShowProfileModal={() => setShowProfileModal(true)}
