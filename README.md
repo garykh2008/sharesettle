@@ -130,7 +130,7 @@ create table profiles (
 
 -- 分帳活動
 create table events (
-  id uuid primary key default gen_random_uuid(),
+  id text primary key default gen_random_uuid()::text,
   title text not null,
   description text,
   default_currency text,       -- 相容舊版單一匯率活動
@@ -151,7 +151,12 @@ alter table events replica identity full;
 alter publication supabase_realtime add table events;
 ```
 
-**資料權限 (RLS)**：建立資料表與 Storage Bucket 後，請執行 [supabase/sql/security.sql](supabase/sql/security.sql)。未登入者無法讀取任何資料；登入者只能讀寫自己參與的活動與自己的個人資料；`profiles.is_admin = true` 的管理員可讀取全部資料。`is_admin` 無法由前端修改，只能在 Supabase 後台設定。
+**資料權限 (RLS)**：建立資料表與 Storage Bucket 後，請在 SQL Editor 依序執行：
+
+1. [supabase/sql/functions.sql](supabase/sql/functions.sql)：註冊時建立個人資料、同步個人資料到活動、活動預覽
+2. [supabase/sql/security.sql](supabase/sql/security.sql)：存取權限，以及加入活動、邀請等函式
+
+設定後的存取範圍：未登入者無法讀取任何資料；登入者只能讀寫自己參與的活動與自己的個人資料；`profiles.is_admin = true` 的管理員可讀取全部資料。`is_admin` 無法由前端修改，只能在 Supabase 後台設定。
 
 ### 4. Storage Bucket
 

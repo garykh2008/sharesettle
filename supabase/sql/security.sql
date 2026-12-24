@@ -1,6 +1,6 @@
 -- ShareSettle 資料權限設定
 -- 在 Supabase SQL Editor 貼上全部內容後執行一次。不會更動任何既有的活動、帳目或個人資料。
--- 建立新的 Supabase 專案時，請在建立資料表與函式後執行。
+-- 建立新的 Supabase 專案時，請在建立資料表、Storage Bucket 並執行 functions.sql 後執行。
 
 begin;
 
@@ -170,27 +170,6 @@ begin
         where t.m->>'id' is distinct from my_id
       )
   where e.id = event_id;
-end;
-$$;
-
--- 個人資料變更時同步到活動；一併更新 updated_at，讓前端能察覺同時發生的變更
-create or replace function public.sync_profile_to_events()
-returns trigger language plpgsql security definer set search_path = ''
-as $$
-begin
-  update public.events e
-  set updated_at = clock_timestamp(),
-      members = (
-        select jsonb_agg(
-          case when lower(t.m->>'email') = lower(new.email)
-            then t.m || jsonb_build_object('name', new.name, 'paymentMethods', new.payment_methods)
-            else t.m end order by t.n)
-        from jsonb_array_elements(e.members) with ordinality as t(m, n)
-      )
-  where exists (
-    select 1 from jsonb_array_elements(e.members) as x(m) where lower(x.m->>'email') = lower(new.email)
-  );
-  return new;
 end;
 $$;
 
