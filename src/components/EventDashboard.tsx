@@ -49,7 +49,7 @@ export const EventDashboard: React.FC<EventDashboardProps> = ({
 
     navigator.clipboard.writeText(shareUrl)
       .then(() => {
-        notify('分享邀請連結已複製！', 3000);
+        notify('分享連結已複製！對方點開免註冊就能加入。', 3000);
       })
       .catch(() => {
         navigator.clipboard.writeText(event.id);

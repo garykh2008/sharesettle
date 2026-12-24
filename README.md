@@ -17,6 +17,7 @@ ShareSettle 是一款專為旅遊、聚餐等多人活動設計的**分帳記帳
 
 ### 👥 成員管理
 - 邀請已註冊使用者加入（以 Email 或 Email 前綴搜尋）
+- 點分享連結免註冊加入：選自己的名字或輸入稱呼即可，換裝置時可用同一連結選回自己
 - 支援「臨時成員」（未連結帳號，適合幫朋友代記）
 - 個人收款設定（現金 / 銀行轉帳 / LINE Pay）
 - 個人大頭貼上傳與暱稱修改，跨活動自動同步
@@ -83,6 +84,7 @@ ShareSettle 是一款專為旅遊、聚餐等多人活動設計的**分帳記帳
 src/
 ├── components/
 │   ├── LoginScreen.tsx      # 登入 / 註冊畫面
+│   ├── JoinScreen.tsx       # 分享連結的加入畫面（免註冊）
 │   ├── EventSelector.tsx    # 活動列表主頁（含使用者卡片、邀請管理）
 │   ├── EventDashboard.tsx   # 活動內部（記帳、結算、成員分頁）
 │   ├── ExpenseModal.tsx     # 新增 / 編輯帳目彈窗
@@ -159,7 +161,9 @@ alter publication supabase_realtime add table events;
 1. [supabase/sql/functions.sql](supabase/sql/functions.sql)：註冊時建立個人資料、同步個人資料到活動、活動預覽
 2. [supabase/sql/security.sql](supabase/sql/security.sql)：存取權限，以及加入活動、邀請等函式
 
-設定後的存取範圍：未登入者無法讀取任何資料；登入者只能讀寫自己參與的活動與自己的個人資料；只有建立者能刪除活動；`profiles.is_admin = true` 的管理員可讀取全部資料。`is_admin` 無法由前端修改，只能在 Supabase 後台設定。
+完成後，到 **Authentication → Sign In / Providers** 開啟 **Allow anonymous sign-ins**，才能使用免註冊加入。
+
+設定後的存取範圍：未登入者無法讀取資料，但持有分享連結者可看到該活動的名稱、描述，以及臨時成員與訪客的名字；登入者只能讀寫自己參與的活動與自己的個人資料；只有建立者能刪除活動；`profiles.is_admin = true` 的管理員可讀取全部資料。`is_admin` 無法由前端修改，只能在 Supabase 後台設定。
 
 ### 4. Storage Bucket
 
@@ -241,6 +245,7 @@ npm run build
 ## 🔐 認證流程
 
 1. 使用者以 Email / 密碼透過 Supabase Auth 註冊 / 登入
+   - 透過分享連結加入者可免註冊，以 Supabase 匿名登入取得身分；訪客不能建立活動或搜尋其他使用者
 2. 登入後自動讀取 `profiles` table 取得暱稱、大頭貼與收款設定
 3. Session 由 Supabase Client 自動管理（localStorage 持久化）
 

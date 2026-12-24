@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Plus, Trash2, History } from 'lucide-react';
 import type { Member, SplitEvent, UserSession } from '../../types';
 import { searchProfileByEmailOrPrefix } from '../../api/profiles';
+import { accountLabel, isGuestIdentity } from '../../utils';
 import { LinkAccountModal } from './LinkAccountModal';
 
 interface MembersTabProps {
@@ -14,6 +15,8 @@ interface MembersTabProps {
 }
 
 export const MembersTab: React.FC<MembersTabProps> = ({ event, allEvents, currentUser, onUpdateEvent, notify, onPreviewAvatar }) => {
+  // 訪客不能查詢其他使用者，只能新增臨時成員
+  const isGuest = isGuestIdentity(currentUser.email);
   const [showAddMember, setShowAddMember] = useState(false);
   const [newMemberName, setNewMemberName] = useState('');
   const [newMemberEmail, setNewMemberEmail] = useState('');
@@ -30,7 +33,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({ event, allEvents, curren
     for (const evt of allEvents) {
       if (evt.id === event.id) continue;
       for (const m of evt.members) {
-        if (!m.email || m.isTemporary) continue;
+        if (!m.email || m.isTemporary || isGuestIdentity(m.email)) continue;
         const emailKey = m.email.toLowerCase();
         if (emailKey === currentUser.email.toLowerCase()) continue;
         if (currentEmails.has(emailKey)) continue;
@@ -161,6 +164,10 @@ export const MembersTab: React.FC<MembersTabProps> = ({ event, allEvents, curren
         </button>
       </div>
 
+      <p style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+        把右上角的分享連結傳給對方，免註冊就能加入；已先新增的臨時成員，對方加入時選自己的名字即可。
+      </p>
+
       {/* 新增成員表單 */}
       {showAddMember && (
         <div className="card-glass animate-slide-up" style={{ padding: '16px', border: '1px solid var(--border-color)' }}>
@@ -232,17 +239,19 @@ export const MembersTab: React.FC<MembersTabProps> = ({ event, allEvents, curren
               />
             </div>
 
-            <div className="form-group" style={{ marginBottom: '16px' }}>
-              <label className="form-label" style={{ fontSize: '12px' }}>受邀人的電子信箱或信箱前綴 (選填)</label>
-              <input
-                type="text"
-                className="input-field"
-                placeholder="例如: bob@test.com 或 bob (留空則為臨時成員)"
-                value={newMemberEmail}
-                onChange={(e) => setNewMemberEmail(e.target.value)}
-                style={{ padding: '8px 12px', fontSize: '14px' }}
-              />
-            </div>
+            {!isGuest && (
+              <div className="form-group" style={{ marginBottom: '16px' }}>
+                <label className="form-label" style={{ fontSize: '12px' }}>受邀人的電子信箱或信箱前綴 (選填)</label>
+                <input
+                  type="text"
+                  className="input-field"
+                  placeholder="例如: bob@test.com 或 bob (留空則為臨時成員)"
+                  value={newMemberEmail}
+                  onChange={(e) => setNewMemberEmail(e.target.value)}
+                  style={{ padding: '8px 12px', fontSize: '14px' }}
+                />
+              </div>
+            )}
 
             <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
               <button type="button" className="btn btn-secondary" onClick={() => setShowAddMember(false)} style={{ padding: '6px 12px', fontSize: '13px' }}>
@@ -315,7 +324,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({ event, allEvents, curren
                     )}
                   </div>
                   <div style={{ color: 'var(--text-secondary)', fontSize: '12px' }}>
-                    {m.email ? m.email : '👤 臨時成員 (未連結帳號)'}
+                    {m.email ? accountLabel(m.email) : '👤 臨時成員 (未連結帳號)'}
                   </div>
 
                   {/* 顯示已設定收款方式簡述 */}
@@ -335,7 +344,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({ event, allEvents, curren
               </div>
 
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                {(m.isTemporary || !m.email) && (
+                {!isGuest && (m.isTemporary || !m.email) && (
                   <button
                     className="btn btn-secondary"
                     onClick={() => setLinkModalTarget(m)}

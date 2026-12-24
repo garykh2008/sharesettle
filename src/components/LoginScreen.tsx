@@ -3,7 +3,11 @@ import { Mail, User, ShieldCheck, Lock, HelpCircle } from 'lucide-react';
 import { supabase } from '../supabase';
 import { HelpModal } from './HelpModal';
 
-export const LoginScreen: React.FC = () => {
+interface LoginScreenProps {
+  onBackToJoin?: () => void; // 由加入連結進入時，可返回免註冊加入
+}
+
+export const LoginScreen: React.FC<LoginScreenProps> = ({ onBackToJoin }) => {
   const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -86,6 +90,12 @@ export const LoginScreen: React.FC = () => {
         <p style={{ color: 'var(--text-secondary)', fontSize: '14px', marginBottom: '24px' }}>
           極簡、流暢的多人分帳與債務優化系統
         </p>
+
+        {onBackToJoin && (
+          <button type="button" className="btn btn-secondary" onClick={onBackToJoin} style={{ width: '100%', marginBottom: '16px' }}>
+            不想註冊？免註冊加入活動
+          </button>
+        )}
 
         {/* 登入 / 註冊切換分頁 */}
         <div style={{ display: 'flex', background: 'rgba(255,255,255,0.03)', borderRadius: '8px', padding: '4px', marginBottom: '24px', border: '1px solid rgba(255,255,255,0.05)' }}>

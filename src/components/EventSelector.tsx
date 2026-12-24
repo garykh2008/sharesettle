@@ -3,7 +3,7 @@ import { Plus, Users, DollarSign, Calendar, LogOut, CreditCard, Trash2, HelpCirc
 import type { SplitEvent, UserSession, PaymentMethod, Currency } from '../types';
 import { HelpModal } from './HelpModal';
 import { uploadPublicFile } from '../api/storage';
-import { compressImage, formatMoney, getMemberBalance } from '../utils';
+import { accountLabel, compressImage, formatMoney, isGuestIdentity, getMemberBalance } from '../utils';
 
 const eventActionStyle: React.CSSProperties = {
   display: 'flex', alignItems: 'center', gap: '4px', padding: '6px 4px', marginLeft: '8px',
@@ -47,6 +47,7 @@ export const EventSelector: React.FC<EventSelectorProps> = ({
   onShowProfileModal,
   onShowAdmin,
 }) => {
+  const isGuest = isGuestIdentity(currentUser.email);
   const [showArchived, setShowArchived] = useState(false);
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [title, setTitle] = useState('');
@@ -315,7 +316,7 @@ export const EventSelector: React.FC<EventSelectorProps> = ({
             </div>
             <div>
               <div style={{ fontWeight: '600', fontSize: '15px' }}>{currentUser.name}</div>
-              <div style={{ color: 'var(--text-secondary)', fontSize: '12px' }}>{currentUser.email}</div>
+              <div style={{ color: 'var(--text-secondary)', fontSize: '12px' }}>{accountLabel(currentUser.email)}</div>
             </div>
           </div>
           <div style={{ display: 'flex', gap: '8px', marginLeft: 'auto', alignItems: 'center', flexShrink: 0 }}>
@@ -564,22 +565,28 @@ export const EventSelector: React.FC<EventSelectorProps> = ({
         )}
       </div>
 
-      <div style={{ display: 'flex', gap: '12px', marginBottom: '20px' }}>
-        <button
-          className={`btn ${!showCreateForm ? 'btn-primary' : 'btn-secondary'}`}
-          onClick={() => setShowCreateForm(false)}
-          style={{ flex: 1 }}
-        >
-          分帳活動列表
-        </button>
-        <button
-          className={`btn ${showCreateForm ? 'btn-primary' : 'btn-secondary'}`}
-          onClick={() => setShowCreateForm(true)}
-          style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
-        >
-          <Plus size={16} /> 建立新活動
-        </button>
-      </div>
+      {isGuest ? (
+        <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '20px' }}>
+          您正以訪客身分使用，資料只能從這個瀏覽器開啟。想建立自己的活動，請登出後註冊帳號，再點原本的分享連結選回自己的名字。
+        </p>
+      ) : (
+        <div style={{ display: 'flex', gap: '12px', marginBottom: '20px' }}>
+          <button
+            className={`btn ${!showCreateForm ? 'btn-primary' : 'btn-secondary'}`}
+            onClick={() => setShowCreateForm(false)}
+            style={{ flex: 1 }}
+          >
+            分帳活動列表
+          </button>
+          <button
+            className={`btn ${showCreateForm ? 'btn-primary' : 'btn-secondary'}`}
+            onClick={() => setShowCreateForm(true)}
+            style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
+          >
+            <Plus size={16} /> 建立新活動
+          </button>
+        </div>
+      )}
 
       {!showCreateForm ? (
         <div className="animate-fade-in">
@@ -635,11 +642,13 @@ export const EventSelector: React.FC<EventSelectorProps> = ({
               <CreditCard size={48} style={{ margin: '0 auto 16px', opacity: 0.4, color: 'var(--color-primary-light)' }} />
               <p style={{ fontWeight: '500', marginBottom: '8px' }}>{archivedEvents.length > 0 ? '目前沒有進行中的活動' : '尚無分帳活動'}</p>
               <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginBottom: '20px' }}>
-                您可以點擊上方「建立新活動」來開始，或向朋友索取分享連結/代碼。
+                {isGuest ? '請點開朋友給您的分享連結來加入活動。' : '您可以點擊上方「建立新活動」來開始，或向朋友索取分享連結。'}
               </p>
-              <button className="btn btn-primary" onClick={() => setShowCreateForm(true)}>
-                立即建立活動
-              </button>
+              {!isGuest && (
+                <button className="btn btn-primary" onClick={() => setShowCreateForm(true)}>
+                  立即建立活動
+                </button>
+              )}
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>

@@ -1,5 +1,21 @@
 import type { Currency, SplitEvent } from './types';
 
+// 免註冊訪客沒有信箱，成員資料的 email 以 guest:<使用者 ID> 作為識別 (與資料庫的 my_identity 一致)
+const GUEST_PREFIX = 'guest:';
+
+export function guestIdentity(userId: string): string {
+  return `${GUEST_PREFIX}${userId}`;
+}
+
+export function isGuestIdentity(email: string | undefined): boolean {
+  return !!email && email.startsWith(GUEST_PREFIX);
+}
+
+// 畫面顯示用的帳號文字
+export function accountLabel(email: string): string {
+  return isGuestIdentity(email) ? '訪客（免註冊）' : email;
+}
+
 // 四捨五入到小數點後兩位，避免浮點數誤差
 export function round(num: number): number {
   return Math.round((num + Number.EPSILON) * 100) / 100;

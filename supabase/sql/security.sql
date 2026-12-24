@@ -13,13 +13,23 @@ as $$
   select coalesce((select p.is_admin from public.profiles p where p.id = auth.uid()), false);
 $$;
 
--- 目前登入者的 email 是否在成員名單中
+-- 目前登入者在成員名單中的識別值：註冊使用者為 email，免註冊訪客為 guest:<使用者 ID>
+create or replace function public.my_identity()
+returns text language sql stable set search_path = ''
+as $$
+  select coalesce(
+    nullif(lower(auth.jwt()->>'email'), ''),
+    case when (auth.jwt()->>'is_anonymous')::boolean then 'guest:' || (auth.jwt()->>'sub') end
+  );
+$$;
+
+-- 目前登入者是否在成員名單中
 create or replace function public.is_event_member(members jsonb)
 returns boolean language sql stable set search_path = ''
 as $$
   select exists (
     select 1 from jsonb_array_elements(members) as m
-    where lower(m->>'email') = lower(auth.jwt()->>'email')
+    where lower(m->>'email') = public.my_identity()
   );
 $$;
 
@@ -40,7 +50,11 @@ drop policy if exists "events delete" on public.events;
 create policy "events read" on public.events for select to authenticated
   using (public.is_event_member(members) or (select public.is_admin()));
 create policy "events insert" on public.events for insert to authenticated
-  with check (created_by = (select auth.uid()) and public.is_event_member(members));
+  with check (
+    created_by = (select auth.uid()) and public.is_event_member(members)
+    -- 訪客身分可能遺失，因此不能建立活動
+    and not coalesce((auth.jwt()->>'is_anonymous')::boolean, false)
+  );
 create policy "events update" on public.events for update to authenticated
   using (public.is_event_member(members)) with check (public.is_event_member(members));
 create policy "events delete" on public.events for delete to authenticated
@@ -84,21 +98,55 @@ as $$
   select p.id, p.name, p.email, p.avatar_url
   from public.profiles p
   where auth.uid() is not null
+    and not coalesce((auth.jwt()->>'is_anonymous')::boolean, false)
     and trim(search) <> ''
     and (lower(p.email) = lower(trim(search)) or lower(split_part(p.email, '@', 1)) = lower(trim(search)))
   limit 2;
 $$;
 
+-- 加入畫面：持有連結者 (包含未登入) 可取得活動名稱，以及可以認領的臨時成員與訪客
+create or replace function public.get_join_info(event_id text)
+returns jsonb language plpgsql stable security definer set search_path = ''
+as $$
+declare
+  event_row public.events;
+  is_member boolean;
+begin
+  select e.* into event_row from public.events e where e.id = event_id;
+  if not found then return null; end if;
+
+  is_member := public.is_event_member(event_row.members);
+  return jsonb_build_object(
+    'title', event_row.title,
+    'description', event_row.description,
+    'joined', exists (
+      select 1 from jsonb_array_elements(event_row.members) as t(m)
+      where lower(t.m->>'email') = public.my_identity() and t.m->>'status' is distinct from 'pending'
+    ),
+    'candidates', case when is_member then '[]'::jsonb else (
+      select coalesce(jsonb_agg(jsonb_build_object(
+        'id', t.m->>'id', 'name', t.m->>'name', 'guest', coalesce(t.m->>'email', '') <> ''
+      ) order by t.n), '[]'::jsonb)
+      from jsonb_array_elements(event_row.members) with ordinality as t(m, n)
+      where coalesce(t.m->>'email', '') = '' or t.m->>'email' like 'guest:%'
+    ) end
+  );
+end;
+$$;
+
 -- 加入活動：身分一律以登入憑證為準，忽略前端傳入的 user_email；
--- 已是成員時保留原本的成員 id，避免既有帳目對不到人
-create or replace function public.join_event(event_id text, user_name text, user_email text)
+-- 已是成員時保留原本的成員 id，避免既有帳目對不到人。
+-- member_id：認領既有的臨時成員或訪客 (例如換手機)，沿用其成員 id 與帳目
+drop function if exists public.join_event(text, text, text);
+create or replace function public.join_event(event_id text, user_name text, user_email text, member_id text default null)
 returns jsonb language plpgsql security definer set search_path = ''
 as $$
 declare
-  my_email text := lower(auth.jwt()->>'email');
+  my_email text := public.my_identity();
   event_row public.events;
   my_profile public.profiles;
   my_fields jsonb;
+  claimed jsonb;
 begin
   if auth.uid() is null or coalesce(my_email, '') = '' then
     raise exception 'Unauthorized';
@@ -107,6 +155,24 @@ begin
   select e.* into event_row from public.events e where e.id = event_id for update;
   if not found then
     raise exception 'Event not found';
+  end if;
+
+  if member_id is not null and not public.is_event_member(event_row.members) then
+    select t.m into claimed
+    from jsonb_array_elements(event_row.members) as t(m)
+    where t.m->>'id' = member_id
+      and (coalesce(t.m->>'email', '') = '' or t.m->>'email' like 'guest:%')
+    limit 1;
+    if claimed is null then
+      raise exception 'MEMBER_NOT_AVAILABLE';
+    end if;
+
+    -- 自己尚未設定收款方式時，沿用被認領成員原本的設定
+    update public.profiles p set payment_methods = claimed->'paymentMethods'
+    where p.id = auth.uid()
+      and coalesce(p.payment_methods, '[]'::jsonb) = '[]'::jsonb
+      and jsonb_typeof(claimed->'paymentMethods') = 'array'
+      and claimed->'paymentMethods' <> '[]'::jsonb;
   end if;
 
   select p.* into my_profile from public.profiles p where p.id = auth.uid();
@@ -120,6 +186,13 @@ begin
   update public.events e
   set updated_at = clock_timestamp(),
       members = case
+        when claimed is not null then (
+          select jsonb_agg(
+            case when t.m->>'id' = member_id
+              then (t.m - 'archived') || my_fields || jsonb_build_object('email', my_email, 'isTemporary', false)
+              else t.m end order by t.n)
+          from jsonb_array_elements(event_row.members) with ordinality as t(m, n)
+        )
         when public.is_event_member(event_row.members) then (
           select jsonb_agg(case when lower(t.m->>'email') = my_email then t.m || my_fields else t.m end order by t.n)
           from jsonb_array_elements(event_row.members) with ordinality as t(m, n)
@@ -139,7 +212,7 @@ create or replace function public.decline_invite(event_id text)
 returns void language plpgsql security definer set search_path = ''
 as $$
 declare
-  my_email text := lower(auth.jwt()->>'email');
+  my_email text := public.my_identity();
   event_row public.events;
   my_id text;
 begin
@@ -183,7 +256,7 @@ create or replace function public.leave_event(event_id text)
 returns void language plpgsql security definer set search_path = ''
 as $$
 declare
-  my_email text := lower(auth.jwt()->>'email');
+  my_email text := public.my_identity();
   event_row public.events;
   my_id text;
 begin
@@ -227,13 +300,16 @@ end;
 $$;
 
 revoke execute on function
-  public.find_profiles(text), public.join_event(text, text, text),
+  public.find_profiles(text), public.join_event(text, text, text, text),
   public.decline_invite(text), public.leave_event(text), public.get_event_preview(text)
   from public, anon;
 grant execute on function
-  public.find_profiles(text), public.join_event(text, text, text),
+  public.find_profiles(text), public.join_event(text, text, text, text),
   public.decline_invite(text), public.leave_event(text), public.get_event_preview(text)
   to authenticated, service_role;
+
+revoke execute on function public.get_join_info(text) from public;
+grant execute on function public.get_join_info(text) to anon, authenticated, service_role;
 
 commit;
 

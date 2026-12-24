@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  accountLabel,
+  guestIdentity,
+  isGuestIdentity,
   round,
   convertCurrency,
   calculateTipSplits,
@@ -281,5 +284,19 @@ describe('formatMoney', () => {
   it('adds separators and only shows decimals when needed', () => {
     expect(formatMoney(12000, 'JPY')).toBe('¥12,000');
     expect(formatMoney(33.5, 'TWD')).toBe('NT$33.5');
+  });
+});
+
+describe('guest identity', () => {
+  it('recognises guests and never exposes their internal id', () => {
+    const guest = guestIdentity('abc');
+    expect(isGuestIdentity(guest)).toBe(true);
+    expect(accountLabel(guest)).toBe('訪客（免註冊）');
+  });
+
+  it('leaves registered and temporary members alone', () => {
+    expect(isGuestIdentity('guest@example.com')).toBe(false);
+    expect(isGuestIdentity('')).toBe(false);
+    expect(accountLabel('guest@example.com')).toBe('guest@example.com');
   });
 });

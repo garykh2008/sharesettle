@@ -89,7 +89,7 @@ const emailShell = (title: string, bodyHtml: string) => `
 // 找出活躍 (非臨時、有信箱) 成員的 email 清單
 function activeMemberEmails(members: Member[]): string[] {
   return members
-    .filter((m) => m.email && !m.isTemporary)
+    .filter((m) => m.email?.includes('@') && !m.isTemporary) // 免註冊訪客沒有信箱
     .map((m) => m.email);
 }
 

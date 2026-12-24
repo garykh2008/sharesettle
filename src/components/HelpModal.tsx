@@ -75,7 +75,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
                 <div style={{ display: 'flex', gap: '10px' }}>
                   <div style={{ width: '22px', height: '22px', borderRadius: '50%', background: 'rgba(0,242,254,0.12)', color: 'var(--color-primary-light)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '11px', fontWeight: 'bold', flexShrink: 0 }}>2</div>
                   <div>
-                    <strong>邀請成員</strong>：進入活動後，點擊右上角「分享連結」，傳給您的朋友。他們點開即可透過雲端一鍵快速加入活動。
+                    <strong>邀請成員</strong>：進入活動後，點擊右上角「分享連結」，傳給您的朋友。他們點開後選自己的名字或輸入稱呼就能加入，不需要註冊。
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: '10px' }}>

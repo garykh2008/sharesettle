@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { ArrowLeft, Users, Calendar, DollarSign, Search, ShieldCheck, User } from 'lucide-react';
 import { fetchUserEvents } from '../api/events';
+import { accountLabel } from '../utils';
 import { fetchAllProfiles, type ProfileRow } from '../api/profiles';
 import type { SplitEvent } from '../types';
 
@@ -148,7 +149,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBack }) => {
                       )}
                     </div>
                     <div style={{ fontSize: '13px', color: 'var(--text-secondary)', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
-                      {user.email}
+                      {accountLabel(user.email)}
                     </div>
                   </div>
                   <div style={{ fontSize: '11px', color: 'var(--text-muted)', textAlign: 'right' }}>

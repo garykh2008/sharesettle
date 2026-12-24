@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { LoginScreen } from './components/LoginScreen';
+import { JoinScreen } from './components/JoinScreen';
 import { EventSelector } from './components/EventSelector';
 import { EventDashboard } from './components/EventDashboard';
 import { AdminDashboard } from './components/AdminDashboard';
@@ -12,7 +13,6 @@ import {
   insertEvent,
   saveEventChanges,
   deleteEventRemote,
-  getEventPreview,
   joinEventRemote,
   declineInviteRemote,
   leaveEventRemote,
@@ -20,6 +20,8 @@ import {
 } from './api/events';
 import { EventConflictError } from './eventMerge';
 import { fetchProfile, updatePaymentMethods } from './api/profiles';
+import { signInAsGuest } from './api/guest';
+import { guestIdentity, isGuestIdentity } from './utils';
 import { diffEventForNotifications } from './notifications';
 import { ProfileModal } from './components/ProfileModal';
 
@@ -33,7 +35,22 @@ function App() {
   }, [events]);
   // 最近一次儲存的序號，用來忽略較舊的儲存結果
   const latestSaveIdRef = useRef(0);
+  // 最近一次載入活動清單的序號，用來忽略較舊的載入結果
+  const latestFetchIdRef = useRef(0);
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
+
+  // 待加入的活動 (來自分享連結)
+  const [joinEventId, setJoinEventId] = useState<string | null>(() => localStorage.getItem('sharesettle_pending_join'));
+  // 未登入時選擇「我有帳號」，改顯示登入畫面
+  const [joinWithAccount, setJoinWithAccount] = useState(false);
+  // 已確認登入狀態；確認前不顯示加入畫面，避免已登入者被當成訪客
+  const [authReady, setAuthReady] = useState(false);
+
+  const setPendingJoin = (eventId: string | null) => {
+    if (eventId) localStorage.setItem('sharesettle_pending_join', eventId);
+    else localStorage.removeItem('sharesettle_pending_join');
+    setJoinEventId(eventId);
+  };
 
   // Toast 訊息狀態
   const [showToast, setShowToast] = useState(false);
@@ -44,9 +61,9 @@ function App() {
   // 1. 於元件掛載時訂閱 Supabase Auth 狀態，並處理 Hash 連結
   useEffect(() => {
     // A-1. 獲取當前已登入 Session
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
       if (session) {
-        syncSession(session);
+        await syncSession(session);
       } else {
         // 嘗試載入本機登入快取做緩衝
         const storedSession = localStorage.getItem('sharesettle_session');
@@ -54,7 +71,7 @@ function App() {
           setCurrentUser(JSON.parse(storedSession));
         }
       }
-    });
+    }).finally(() => setAuthReady(true));
 
     // A-2. 監聽 Auth 狀態改變
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
@@ -109,41 +126,29 @@ function App() {
     }
   }, [selectedEventId]);
 
-  // 當 URL Hash 改變時，檢查是否有加入連結
+  // 加入連結 #/join/[event_id]：記住待加入的活動，登入或重新整理後仍能繼續
   useEffect(() => {
-    const handleHashImport = () => {
-      const hash = window.location.hash;
-
-      // 雲端 Event ID 匯入: #/join/[event_id]
-      if (hash && hash.startsWith('#/join/')) {
-        const eventId = hash.replace('#/join/', '');
-        if (eventId) {
-          // 檢查是否已登入
-          const storedSession = localStorage.getItem('sharesettle_session');
-          if (storedSession) {
-            const sessionUser = JSON.parse(storedSession) as UserSession;
-            handleJoinEventById(eventId, sessionUser);
-          } else {
-            // 未登入，先儲存待加入 ID，引導登入
-            localStorage.setItem('sharesettle_pending_join', eventId);
-            alert("您需要先登入或註冊帳號。登入成功後，將會自動為您開啟並加入該分帳活動！");
-          }
-          window.location.hash = '';
-        }
-      }
+    const handleJoinLink = () => {
+      const match = window.location.hash.match(/^#\/join\/(.+)$/);
+      if (!match) return;
+      setPendingJoin(match[1]);
+      setJoinWithAccount(false);
+      setSelectedEventId(null);
+      // 取代而非新增瀏覽紀錄，避免按上一頁或重新整理時又回到邀請畫面
+      window.history.replaceState({ type: 'list' }, '', window.location.pathname + window.location.search);
     };
 
-    handleHashImport();
-    window.addEventListener('hashchange', handleHashImport);
+    handleJoinLink();
+    window.addEventListener('hashchange', handleJoinLink);
     return () => {
-      window.removeEventListener('hashchange', handleHashImport);
+      window.removeEventListener('hashchange', handleJoinLink);
     };
-  }, [currentUser]);
+  }, []);
 
   // 同步 Auth 使用者會話與雲端 Profile
   const syncSession = async (session: Session) => {
-    const email = session.user.email || '';
-    let name = session.user.user_metadata?.name || email.split('@')[0];
+    const email = session.user.email || guestIdentity(session.user.id);
+    let name = session.user.user_metadata?.name || (isGuestIdentity(email) ? '訪客' : email.split('@')[0]);
     let paymentMethods: PaymentMethod[] = [];
     let avatarUrl = '';
     let isAdmin = false;
@@ -173,13 +178,6 @@ function App() {
     
     setCurrentUser(updatedSession);
     localStorage.setItem('sharesettle_session', JSON.stringify(updatedSession));
-    
-    // 檢查是否有未完成的受邀加入活動
-    const pendingJoinId = localStorage.getItem('sharesettle_pending_join');
-    if (pendingJoinId) {
-      localStorage.removeItem('sharesettle_pending_join');
-      handleJoinEventById(pendingJoinId, updatedSession);
-    }
   };
 
   // 訂閱當前登入者有權限檢視的所有雲端活動更新 (結合 Postgres RLS 過濾)
@@ -215,8 +213,10 @@ function App() {
     };
 
     const refreshEvents = async () => {
+      const requestId = ++latestFetchIdRef.current;
       try {
         const mapped = await fetchUserEvents();
+        if (requestId !== latestFetchIdRef.current) return;
         setEvents(mapped);
         localStorage.setItem('sharesettle_events', JSON.stringify(mapped));
       } catch (e) {
@@ -239,7 +239,9 @@ function App() {
             const oldEvent = eventsRef.current.find(e => e.id === newRaw.id);
 
             if (oldEvent) {
-              const notifications = diffEventForNotifications(oldEvent, newRaw, currentUser.id);
+              // 帳目以成員 id 記錄付款人，與登入者的帳號 id 不一定相同
+              const me = oldEvent.members.find((m) => m.email.toLowerCase() === currentUser.email.toLowerCase());
+              const notifications = diffEventForNotifications(oldEvent, newRaw, me?.id ?? currentUser.id);
               for (const { title, body, toastMsg } of notifications) {
                 sendSystemNotification(title, body);
                 setToastMsg(toastMsg);
@@ -259,45 +261,39 @@ function App() {
     };
   }, [currentUser]);
 
-  // 處理點擊雲端連結加入分帳活動的邏輯
-  const handleJoinEventById = async (eventId: string, sessionUser: UserSession) => {
+  // 重新載入活動並開啟指定活動 (加入成功或已是成員時)
+  const openJoinedEvent = async (eventId: string, joined?: SplitEvent) => {
+    const requestId = ++latestFetchIdRef.current;
     try {
-      // 1. 取得活動名稱與描述預覽 (繞過 RLS 以供加入確認)
-      const preview = await getEventPreview(eventId);
-      if (!preview) {
-        alert("找不到此雲端活動！");
-        return;
-      }
-
-      // 2. 確認是否加入
-      if (window.confirm(`您被邀請參與分帳活動「${preview.title}」，是否確定加入此活動？`)) {
-        // 3. 呼叫 join_event 函數在資料庫端安全地將自己寫入成員 (繞過 RLS)
-        const mappedEvent = await joinEventRemote(eventId, sessionUser.name, sessionUser.email);
-
-        if (mappedEvent) {
-          // 4. 更新本地 Events 狀態與選定活動 ID
-          setEvents((prev) => {
-            const idx = prev.findIndex(e => e.id === mappedEvent.id);
-            let updated = [...prev];
-            if (idx >= 0) {
-              updated[idx] = mappedEvent;
-            } else {
-              updated = [mappedEvent, ...updated];
-            }
-            localStorage.setItem('sharesettle_events', JSON.stringify(updated));
-            return updated;
-          });
-
-          setSelectedEventId(mappedEvent.id);
-          setToastMsg(`成功加入活動「${preview.title}」！`);
-          setShowToast(true);
-          setTimeout(() => setShowToast(false), 3000);
-        }
-      }
+      const list = await fetchUserEvents();
+      if (requestId === latestFetchIdRef.current) saveEventsToStorage(list);
     } catch (e) {
-      console.error("Failed to join event", e);
-      alert("無法載入或加入此雲端活動，請確認連結是否正確。");
+      console.error("Failed to reload events after joining", e);
+      if (joined) saveEventsToStorage([joined, ...eventsRef.current.filter((evt) => evt.id !== joined.id)]);
     }
+    setPendingJoin(null);
+    setSelectedEventId(eventId);
+  };
+
+  // 由加入畫面送出：尚未登入時先建立訪客身分，再加入活動
+  const handleJoin = async (eventId: string, name: string, memberId: string | null) => {
+    let user = currentUser as { name: string; email: string } | null;
+    if (!user) {
+      const guest = await signInAsGuest(name);
+      user = { name, email: guestIdentity(guest.id) };
+    }
+
+    const joined = await joinEventRemote(eventId, user, memberId);
+    if (!joined) throw new Error('join_event returned no event');
+
+    // 認領成員時可能沿用了對方的收款方式，重新讀取個人資料
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session) await syncSession(session);
+
+    await openJoinedEvent(eventId, joined);
+    setToastMsg(`成功加入活動「${joined.title}」！`);
+    setShowToast(true);
+    setTimeout(() => setShowToast(false), 3000);
   };
 
   // 當 events 改變時寫入本機快取
@@ -308,7 +304,10 @@ function App() {
 
   // 登出處理
   const handleLogout = async () => {
-    if (window.confirm('確定要登出嗎？')) {
+    const message = currentUser && isGuestIdentity(currentUser.email)
+      ? '您是免註冊的訪客，登出後要再次使用，請重新點開原本的分享連結，並選擇自己的名字。確定要登出嗎？'
+      : '確定要登出嗎？';
+    if (window.confirm(message)) {
       await supabase.auth.signOut();
       setCurrentUser(null);
       setSelectedEventId(null);
@@ -562,8 +561,18 @@ function App() {
         </header>
 
         <main className="content-body">
-          {!currentUser ? (
-            <LoginScreen />
+          {joinEventId && !authReady ? null : joinEventId && (currentUser || !joinWithAccount) ? (
+            <JoinScreen
+              key={joinEventId}
+              eventId={joinEventId}
+              currentUser={currentUser}
+              onJoin={(name, memberId) => handleJoin(joinEventId, name, memberId)}
+              onOpen={() => openJoinedEvent(joinEventId)}
+              onUseAccount={() => setJoinWithAccount(true)}
+              onCancel={() => setPendingJoin(null)}
+            />
+          ) : !currentUser ? (
+            <LoginScreen onBackToJoin={joinEventId ? () => setJoinWithAccount(false) : undefined} />
           ) : showAdmin && currentUser.isAdmin ? (
             <AdminDashboard onBack={() => setShowAdmin(false)} />
           ) : currentEvent ? (

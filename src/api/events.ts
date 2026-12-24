@@ -149,25 +149,31 @@ export async function leaveEventRemote(eventId: string): Promise<void> {
   if (error) throw error;
 }
 
-export interface EventPreview {
+export interface JoinInfo {
   title: string;
   description?: string;
+  joined: boolean; // 目前登入者已是成員
+  candidates: { id: string; name: string; guest: boolean }[]; // 可認領的臨時成員與訪客
 }
 
-// 取得活動名稱與描述預覽 (透過 RPC 繞過 RLS，供加入確認畫面使用)
-export async function getEventPreview(eventId: string): Promise<EventPreview | null> {
-  const { data, error } = await supabase.rpc('get_event_preview', { event_id: eventId });
+// 取得加入畫面所需資訊 (未登入也可呼叫)；找不到活動時回傳 null
+export async function getJoinInfo(eventId: string): Promise<JoinInfo | null> {
+  const { data, error } = await supabase.rpc('get_join_info', { event_id: eventId });
   if (error) throw error;
   return data || null;
 }
 
 // 呼叫資料庫端 join_event 函數，安全地將自己寫入活動成員 (繞過 RLS)
-export async function joinEventRemote(eventId: string, userName: string, userEmail: string): Promise<SplitEvent | null> {
+export async function joinEventRemote(eventId: string, user: { name: string; email: string }, memberId: string | null): Promise<SplitEvent | null> {
   const { data, error } = await supabase.rpc('join_event', {
     event_id: eventId,
-    user_name: userName,
-    user_email: userEmail,
+    user_name: user.name,
+    user_email: user.email,
+    member_id: memberId,
   });
+  if (error?.message === 'MEMBER_NOT_AVAILABLE') {
+    throw new EventConflictError('這個名字剛剛已被其他人選走，請重新選擇。');
+  }
   if (error) throw error;
   return data ? mapEventRow(data) : null;
 }

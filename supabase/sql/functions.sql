@@ -4,7 +4,7 @@
 
 begin;
 
--- 註冊帳號時自動建立個人資料
+-- 註冊帳號時自動建立個人資料；免註冊訪客沒有信箱，以 guest:<使用者 ID> 代替 (需與 security.sql 的 my_identity 一致)
 create or replace function public.handle_new_user()
 returns trigger language plpgsql security definer
 as $$
@@ -12,8 +12,8 @@ begin
   insert into public.profiles (id, name, email, payment_methods)
   values (
     new.id,
-    coalesce(new.raw_user_meta_data->>'name', split_part(new.email, '@', 1)),
-    new.email,
+    coalesce(new.raw_user_meta_data->>'name', nullif(split_part(new.email, '@', 1), ''), '訪客'),
+    coalesce(nullif(new.email, ''), 'guest:' || new.id),
     '[]'::jsonb
   );
   return new;
