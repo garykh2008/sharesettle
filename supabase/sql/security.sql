@@ -40,11 +40,11 @@ drop policy if exists "events delete" on public.events;
 create policy "events read" on public.events for select to authenticated
   using (public.is_event_member(members) or (select public.is_admin()));
 create policy "events insert" on public.events for insert to authenticated
-  with check (public.is_event_member(members));
+  with check (created_by = (select auth.uid()) and public.is_event_member(members));
 create policy "events update" on public.events for update to authenticated
   using (public.is_event_member(members)) with check (public.is_event_member(members));
 create policy "events delete" on public.events for delete to authenticated
-  using (public.is_event_member(members));
+  using (created_by = (select auth.uid()));
 
 -- ── 3. profiles：只能讀取自己的資料，且不能修改 is_admin 與 email ──
 
@@ -67,7 +67,12 @@ grant select on public.events, public.profiles to anon;
 
 revoke insert, update, delete, truncate, references, trigger on public.profiles from authenticated;
 grant update (name, avatar_url, payment_methods) on public.profiles to authenticated;
-revoke truncate, references, trigger on public.events from authenticated;
+-- created_by 不開放修改，避免成員冒充建立者
+revoke update, truncate, references, trigger on public.events from authenticated;
+grant update (
+  title, description, default_currency, usd_to_twd_rate, supported_currencies, settlement_currency,
+  exchange_rates, status, members, expenses, settlements, updated_at
+) on public.events to authenticated;
 
 -- ── 4. 函式 ────────────────────────────────────────────────────
 
@@ -173,13 +178,61 @@ begin
 end;
 $$;
 
+-- 退出活動：將自己移出成員名單，活動與帳目保留給其他人
+create or replace function public.leave_event(event_id text)
+returns void language plpgsql security definer set search_path = ''
+as $$
+declare
+  my_email text := lower(auth.jwt()->>'email');
+  event_row public.events;
+  my_id text;
+begin
+  if auth.uid() is null or coalesce(my_email, '') = '' then
+    raise exception 'Unauthorized';
+  end if;
+
+  select e.* into event_row from public.events e where e.id = event_id for update;
+  if not found then return; end if;
+  if event_row.created_by = auth.uid() then
+    raise exception 'CREATOR_CANNOT_LEAVE';
+  end if;
+
+  select t.m->>'id' into my_id
+  from jsonb_array_elements(event_row.members) as t(m)
+  where lower(t.m->>'email') = my_email
+  limit 1;
+  if my_id is null then return; end if;
+
+  -- 已有帳目的成員退出會讓其他人的結算金額出錯
+  if exists (
+    select 1 from jsonb_array_elements(coalesce(event_row.expenses, '[]'::jsonb)) as x(e)
+    where x.e->>'paidById' = my_id
+      or exists (
+        select 1 from jsonb_array_elements(coalesce(x.e->'splits', '[]'::jsonb)) as s(v)
+        where s.v->>'memberId' = my_id and (s.v->>'amount')::numeric > 0
+      )
+  ) then
+    raise exception 'MEMBER_HAS_EXPENSES';
+  end if;
+
+  update public.events e
+  set updated_at = clock_timestamp(),
+      members = (
+        select coalesce(jsonb_agg(t.m order by t.n), '[]'::jsonb)
+        from jsonb_array_elements(event_row.members) with ordinality as t(m, n)
+        where t.m->>'id' is distinct from my_id
+      )
+  where e.id = event_id;
+end;
+$$;
+
 revoke execute on function
   public.find_profiles(text), public.join_event(text, text, text),
-  public.decline_invite(text), public.get_event_preview(text)
+  public.decline_invite(text), public.leave_event(text), public.get_event_preview(text)
   from public, anon;
 grant execute on function
   public.find_profiles(text), public.join_event(text, text, text),
-  public.decline_invite(text), public.get_event_preview(text)
+  public.decline_invite(text), public.leave_event(text), public.get_event_preview(text)
   to authenticated, service_role;
 
 commit;

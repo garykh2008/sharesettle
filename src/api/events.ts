@@ -17,6 +17,7 @@ export interface EventRow {
   expenses?: Expense[];
   settlements?: SettlementRecord[];
   created_at: string;
+  created_by?: string;
   updated_at?: string;
 }
 
@@ -36,6 +37,7 @@ export function mapEventRow(d: EventRow): SplitEvent {
     expenses: d.expenses || [],
     settlements: d.settlements,
     createdAt: d.created_at,
+    createdBy: d.created_by,
   };
 }
 
@@ -128,9 +130,22 @@ export function saveEventChanges(base: SplitEvent, mine: SplitEvent): Promise<Sp
   return result;
 }
 
-// 刪除/退出雲端活動 (受 RLS 安全限制，防範越權刪除)
+// 刪除活動 (RLS 僅允許建立者)；沒有權限時不會回傳錯誤，需以實際刪除筆數判斷
 export async function deleteEventRemote(id: string): Promise<void> {
-  const { error } = await supabase.from('events').delete().eq('id', id);
+  const { error, count } = await supabase.from('events').delete({ count: 'exact' }).eq('id', id);
+  if (error) throw error;
+  if (count === 0) throw new EventConflictError('只有活動建立者可以刪除活動。');
+}
+
+// 退出活動，將自己移出成員名單
+export async function leaveEventRemote(eventId: string): Promise<void> {
+  const { error } = await supabase.rpc('leave_event', { event_id: eventId });
+  if (error?.message === 'MEMBER_HAS_EXPENSES') {
+    throw new EventConflictError('您在此活動已有帳目，退出會影響其他人的結算，因此無法退出。');
+  }
+  if (error?.message === 'CREATOR_CANNOT_LEAVE') {
+    throw new EventConflictError('建立者無法退出活動，如不再需要請刪除活動。');
+  }
   if (error) throw error;
 }
 

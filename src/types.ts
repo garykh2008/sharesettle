@@ -64,6 +64,7 @@ export interface SplitEvent {
   members: Member[];
   expenses: Expense[];
   createdAt: string;
+  createdBy?: string; // 建立者的 Supabase Auth UID
   status?: 'active' | 'settled'; // 活動狀態
   settlements?: SettlementRecord[]; // 鎖定的結算付款條目
 }

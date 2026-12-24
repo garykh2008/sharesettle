@@ -15,6 +15,7 @@ import {
   getEventPreview,
   joinEventRemote,
   declineInviteRemote,
+  leaveEventRemote,
   type EventRow,
 } from './api/events';
 import { EventConflictError } from './eventMerge';
@@ -348,6 +349,7 @@ function App() {
       expenses: [],
       status: 'active',
       createdAt: new Date().toISOString(),
+      createdBy: currentUser.id,
     };
 
     // 寫入 Supabase 雲端
@@ -494,26 +496,27 @@ function App() {
     setTimeout(() => setShowToast(false), 4000);
   };
 
-  // 刪除/退出雲端活動
-  const handleDeleteEvent = async (id: string) => {
-    // 1. 本地移出
-    const updated = events.filter((e) => e.id !== id);
-    saveEventsToStorage(updated);
-    if (selectedEventId === id) {
-      setSelectedEventId(null);
-    }
-
-    // 2. 雲端同步刪除 (會受 RLS 安全限制，防範越權刪除)
+  // 刪除 (建立者) 或退出 (其他成員) 活動；雲端成功後才從列表移除
+  const removeEvent = async (id: string, action: (id: string) => Promise<void>, label: string) => {
+    const title = events.find((e) => e.id === id)?.title;
     try {
-      await deleteEventRemote(id);
-      setToastMsg('活動已成功移出！');
-    } catch (e) {
-      console.error("Failed to delete event", e);
-      setToastMsg('已將活動從列表移出。');
+      await action(id);
+      setEvents((prev) => {
+        const next = prev.filter((e) => e.id !== id);
+        localStorage.setItem('sharesettle_events', JSON.stringify(next));
+        return next;
+      });
+      setToastMsg(`已${label}活動「${title}」。`);
+    } catch (error) {
+      console.error("Failed to remove event:", error);
+      setToastMsg(error instanceof EventConflictError ? `⚠️ ${error.message}` : `⚠️ ${label}活動失敗，請檢查網路連線後重試。`);
     }
     setShowToast(true);
-    setTimeout(() => setShowToast(false), 2000);
+    setTimeout(() => setShowToast(false), 4000);
   };
+
+  const handleDeleteEvent = (id: string) => removeEvent(id, deleteEventRemote, '刪除');
+  const handleLeaveEvent = (id: string) => removeEvent(id, leaveEventRemote, '退出');
 
   // 找出當前選取的活動
   const currentEvent = events.find((e) => e.id === selectedEventId);
@@ -564,6 +567,7 @@ function App() {
               onLogout={handleLogout}
               onSaveUserPaymentMethods={handleSaveUserPaymentMethods}
               onDeleteEvent={handleDeleteEvent}
+              onLeaveEvent={handleLeaveEvent}
               onAcceptInvite={handleAcceptInvite}
               onDeclineInvite={handleDeclineInvite}
               onShowProfileModal={() => setShowProfileModal(true)}

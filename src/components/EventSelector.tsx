@@ -5,6 +5,11 @@ import { HelpModal } from './HelpModal';
 import { uploadPublicFile } from '../api/storage';
 import { compressImage } from '../utils';
 
+const eventActionStyle: React.CSSProperties = {
+  display: 'flex', alignItems: 'center', gap: '4px', padding: '6px 4px', marginLeft: '8px',
+  background: 'none', border: 'none', fontFamily: 'inherit', fontSize: '12px', cursor: 'pointer',
+};
+
 interface EventSelectorProps {
   events: SplitEvent[];
   onCreateEvent: (
@@ -18,7 +23,8 @@ interface EventSelectorProps {
   currentUser: UserSession;
   onLogout: () => void;
   onSaveUserPaymentMethods: (methods: PaymentMethod[]) => void;
-  onDeleteEvent?: (eventId: string) => void;
+  onDeleteEvent: (eventId: string) => void;
+  onLeaveEvent: (eventId: string) => void;
   onAcceptInvite?: (eventId: string) => void;
   onDeclineInvite?: (eventId: string) => void;
   onShowProfileModal: () => void;
@@ -33,6 +39,7 @@ export const EventSelector: React.FC<EventSelectorProps> = ({
   onLogout,
   onSaveUserPaymentMethods,
   onDeleteEvent,
+  onLeaveEvent,
   onAcceptInvite,
   onDeclineInvite,
   onShowProfileModal,
@@ -567,19 +574,32 @@ export const EventSelector: React.FC<EventSelectorProps> = ({
                     <span style={{ display: 'flex', alignItems: 'center', gap: '4px', marginLeft: 'auto' }}>
                       <Calendar size={12} /> {new Date(evt.createdAt).toLocaleDateString()}
                     </span>
-                    {onDeleteEvent && (
-                      <span
+                    {evt.createdBy === currentUser.id ? (
+                      <button
+                        type="button"
                         onClick={(e) => {
                           e.stopPropagation();
-                          if (window.confirm(`確定要刪除/退出「${evt.title}」活動嗎？此操作將在雲端及本地永久刪除此活動。`)) {
+                          if (window.confirm(`確定要刪除「${evt.title}」嗎？所有成員的帳目都會永久刪除，無法復原。`)) {
                             onDeleteEvent(evt.id);
                           }
                         }}
-                        style={{ display: 'flex', alignItems: 'center', cursor: 'pointer', marginLeft: '8px' }}
-                        title="刪除活動"
+                        style={{ ...eventActionStyle, color: 'var(--color-danger)' }}
                       >
-                        <Trash2 size={12} style={{ color: 'var(--color-danger)' }} />
-                      </span>
+                        <Trash2 size={13} /> 刪除
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (window.confirm(`確定要退出「${evt.title}」嗎？活動和其他成員的帳目都會保留。`)) {
+                            onLeaveEvent(evt.id);
+                          }
+                        }}
+                        style={{ ...eventActionStyle, color: 'var(--text-secondary)' }}
+                      >
+                        <LogOut size={13} /> 退出
+                      </button>
                     )}
                   </div>
                 </div>

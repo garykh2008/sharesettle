@@ -12,7 +12,7 @@ ShareSettle 是一款專為旅遊、聚餐等多人活動設計的**分帳記帳
 - 建立多個獨立分帳活動（旅遊、聚餐、合租等）
 - 活動描述、多幣別配置與結算幣別設定
 - 活動狀態管理：進行中 → 開始結算 → 取消結算 → 重啟活動
-- 活動刪除（建立者限定）
+- 活動刪除（建立者限定）；其他成員可在沒有帳目時退出活動
 
 ### 👥 成員管理
 - 邀請已註冊使用者加入（以 Email 或 Email 前綴搜尋）
@@ -143,6 +143,7 @@ create table events (
   members jsonb not null default '[]',
   expenses jsonb not null default '[]',
   settlements jsonb,
+  created_by uuid default auth.uid(),  -- 建立者，只有建立者能刪除活動
   created_at timestamptz default now(),
   updated_at timestamptz default now()
 );
@@ -157,7 +158,7 @@ alter publication supabase_realtime add table events;
 1. [supabase/sql/functions.sql](supabase/sql/functions.sql)：註冊時建立個人資料、同步個人資料到活動、活動預覽
 2. [supabase/sql/security.sql](supabase/sql/security.sql)：存取權限，以及加入活動、邀請等函式
 
-設定後的存取範圍：未登入者無法讀取任何資料；登入者只能讀寫自己參與的活動與自己的個人資料；`profiles.is_admin = true` 的管理員可讀取全部資料。`is_admin` 無法由前端修改，只能在 Supabase 後台設定。
+設定後的存取範圍：未登入者無法讀取任何資料；登入者只能讀寫自己參與的活動與自己的個人資料；只有建立者能刪除活動；`profiles.is_admin = true` 的管理員可讀取全部資料。`is_admin` 無法由前端修改，只能在 Supabase 後台設定。
 
 ### 4. Storage Bucket
 
