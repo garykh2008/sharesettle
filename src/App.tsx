@@ -194,19 +194,19 @@ function App() {
         navigator.serviceWorker.ready.then((reg) => {
           reg.showNotification(title, {
             body: body,
-            icon: '/favicon.svg',
-            badge: '/favicon.svg',
+            icon: '/icon-192.png',
+            badge: '/badge-96.png',
             tag: 'sharesettle-alert'
           }).catch((err) => {
             console.warn("Service Worker showNotification 失敗，使用 window.Notification fallback:", err);
-            new Notification(title, { body, icon: '/favicon.svg' });
+            new Notification(title, { body, icon: '/icon-192.png' });
           });
         }).catch(() => {
-          new Notification(title, { body, icon: '/favicon.svg' });
+          new Notification(title, { body, icon: '/icon-192.png' });
         });
       } else {
         try {
-          new Notification(title, { body, icon: '/favicon.svg' });
+          new Notification(title, { body, icon: '/icon-192.png' });
         } catch (err) {
           console.warn("Native Notification 失敗:", err);
         }

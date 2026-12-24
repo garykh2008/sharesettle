@@ -1,8 +1,9 @@
-const CACHE_NAME = 'sharesettle-v1';
+const CACHE_NAME = 'sharesettle-v2';
 const ASSETS = [
   '/',
   '/index.html',
   '/favicon.svg',
+  '/icon-192.png',
   '/manifest.json'
 ];
 

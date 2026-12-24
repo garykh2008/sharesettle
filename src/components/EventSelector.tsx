@@ -122,7 +122,7 @@ export const EventSelector: React.FC<EventSelectorProps> = ({
       if (permission === 'granted') {
         new Notification('🔔 系統通知已啟用！', {
           body: '當其他成員在此 App 內新增交易或變更活動狀態時，您將會收到即時通知。',
-          icon: '/favicon.svg'
+          icon: '/icon-192.png'
         });
       } else if (permission === 'denied') {
         alert("您已拒絕通知權限。若想啟用，請至瀏覽器設定中允許此網站的通知。");
