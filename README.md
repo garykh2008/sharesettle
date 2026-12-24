@@ -214,6 +214,12 @@ supabase secrets set WEBHOOK_SECRET=<自訂一組隨機字串，避免任何人�
 
 設定完成後，往後每次 `events` table 有 `Update` 都會呼叫此 function；function 內部會自行判斷是否為「重要事件」再決定要不要寄信，其餘變更會直接略過。
 
+### 6. 防止 Supabase 閒置暫停（Vercel）
+
+Supabase 免費專案閒置約一週會被自動暫停，導致登入時出現 `Failed to fetch`。[vercel.json](vercel.json) 設定了 Vercel Cron，每天 UTC 03 時段（台灣時間 11 點多）呼叫一次 [api/keepalive.ts](api/keepalive.ts) 查詢資料庫。排程只在 Production 部署生效，可在 Vercel 專案的 **Settings → Cron Jobs** 查看或手動執行。
+
+更換 Supabase 專案時，請同步更新 `api/keepalive.ts` 內的預設值，或在 Vercel 設定 `VITE_SUPABASE_URL` 與 `VITE_SUPABASE_ANON_KEY`。
+
 ---
 
 ## 🚀 本地開發
