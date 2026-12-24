@@ -86,7 +86,8 @@ export const MembersTab: React.FC<MembersTabProps> = ({ event, allEvents, curren
           id: profile.id,
           name: nameVal, // 使用建立者填寫的暱稱（如「小明」），利於活動辨識
           email: profile.email,
-          paymentMethods: profile.payment_methods || [],
+          avatarUrl: profile.avatar_url || '',
+          paymentMethods: [], // 對方接受邀請後帶入
           status: 'pending', // 標註為待接受邀請
           isTemporary: false
         };

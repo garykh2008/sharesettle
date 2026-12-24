@@ -35,15 +35,12 @@ export async function fetchAllProfiles(): Promise<ProfileRow[]> {
   return data || [];
 }
 
-// 以完整信箱或信箱前綴搜尋使用者 (用於邀請成員/連結帳號)
-export async function searchProfileByEmailOrPrefix(query: string): Promise<ProfileRow[]> {
-  const isEmail = query.includes('@');
-  let request = supabase.from('profiles').select('*');
-  request = isEmail
-    ? request.eq('email', query.toLowerCase())
-    : request.like('email', `${query.toLowerCase()}@%`);
+// 邀請用的搜尋結果；不含收款方式，對方加入活動後才會帶入
+export type ProfileSearchResult = Pick<ProfileRow, 'id' | 'name' | 'email' | 'avatar_url'>;
 
-  const { data, error } = await request.limit(2);
+// 以完整信箱或 @ 前的完整帳號搜尋使用者 (用於邀請成員/連結帳號)，最多回傳 2 筆以判斷是否唯一
+export async function searchProfileByEmailOrPrefix(query: string): Promise<ProfileSearchResult[]> {
+  const { data, error } = await supabase.rpc('find_profiles', { search: query });
   if (error) throw error;
   return data || [];
 }

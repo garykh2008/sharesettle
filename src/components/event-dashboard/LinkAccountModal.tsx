@@ -101,7 +101,7 @@ export const LinkAccountModal: React.FC<LinkAccountModalProps> = ({ event, targe
               name: profile.name || m.name,
               email: profile.email,
               avatarUrl: profile.avatar_url || m.avatarUrl,
-              paymentMethods: profile.payment_methods || [],
+              paymentMethods: [], // 對方接受邀請後帶入
               status: 'pending' as const,
               isTemporary: false
             }

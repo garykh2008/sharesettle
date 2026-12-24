@@ -14,6 +14,7 @@ import {
   deleteEventRemote,
   getEventPreview,
   joinEventRemote,
+  declineInviteRemote,
   type EventRow,
 } from './api/events';
 import { EventConflictError } from './eventMerge';
@@ -455,7 +456,12 @@ function App() {
 
     const updatedMembers = evt.members.map((m) =>
       m.email.toLowerCase() === currentUser.email.toLowerCase()
-        ? { ...m, status: 'active' as const }
+        ? {
+            ...m,
+            status: 'active' as const,
+            avatarUrl: currentUser.avatarUrl || '',
+            paymentMethods: currentUser.paymentMethods || [],
+          }
         : m
     );
 
@@ -472,16 +478,20 @@ function App() {
     const evt = events.find((e) => e.id === eventId);
     if (!evt) return;
 
-    // 將自己移出 members 陣列
-    const updatedMembers = evt.members.filter((m) =>
-      m.email.toLowerCase() !== currentUser.email.toLowerCase()
-    );
-
-    const updatedEvent = { ...evt, members: updatedMembers };
-    handleUpdateEvent(updatedEvent);
-    setToastMsg(`已拒絕活動「${evt.title}」的邀請。`);
+    try {
+      await declineInviteRemote(eventId);
+      setEvents((prev) => {
+        const next = prev.filter((e) => e.id !== eventId);
+        localStorage.setItem('sharesettle_events', JSON.stringify(next));
+        return next;
+      });
+      setToastMsg(`已拒絕活動「${evt.title}」的邀請。`);
+    } catch (error) {
+      console.error("Failed to decline invite:", error);
+      setToastMsg(error instanceof EventConflictError ? `⚠️ ${error.message}` : '⚠️ 拒絕邀請失敗，請檢查網路連線後重試。');
+    }
     setShowToast(true);
-    setTimeout(() => setShowToast(false), 2000);
+    setTimeout(() => setShowToast(false), 4000);
   };
 
   // 刪除/退出雲端活動

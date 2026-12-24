@@ -156,3 +156,12 @@ export async function joinEventRemote(eventId: string, userName: string, userEma
   if (error) throw error;
   return data ? mapEventRow(data) : null;
 }
+
+// 拒絕活動邀請，將自己從待接受名單移除
+export async function declineInviteRemote(eventId: string): Promise<void> {
+  const { error } = await supabase.rpc('decline_invite', { event_id: eventId });
+  if (error?.message === 'INVITE_HAS_EXPENSES') {
+    throw new EventConflictError('此活動已有您的帳目，請先請其他成員調整帳目後再拒絕。');
+  }
+  if (error) throw error;
+}
