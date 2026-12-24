@@ -10,13 +10,13 @@ import { supabase } from './supabase';
 import {
   fetchUserEvents,
   insertEvent,
-  updateEventRemote,
-  updateEventMembers,
+  saveEventChanges,
   deleteEventRemote,
   getEventPreview,
   joinEventRemote,
   type EventRow,
 } from './api/events';
+import { EventConflictError } from './eventMerge';
 import { fetchProfile, updatePaymentMethods } from './api/profiles';
 import { diffEventForNotifications } from './notifications';
 import { ProfileModal } from './components/ProfileModal';
@@ -29,6 +29,8 @@ function App() {
   useEffect(() => {
     eventsRef.current = events;
   }, [events]);
+  // 最近一次儲存的序號，用來忽略較舊的儲存結果
+  const latestSaveIdRef = useRef(0);
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
 
   // Toast 訊息狀態
@@ -366,16 +368,36 @@ function App() {
     setTimeout(() => setShowToast(false), 2000);
   };
 
-  // 更新單一活動 (推動至 Supabase)
+  // 更新單一活動 (先更新畫面，再將變更合併至 Supabase)
   const handleUpdateEvent = (updatedEvent: SplitEvent) => {
+    const previous = events.find((e) => e.id === updatedEvent.id);
+    if (!previous) return;
     const updated = events.map((e) => (e.id === updatedEvent.id ? updatedEvent : e));
     saveEventsToStorage(updated);
 
-    updateEventRemote(updatedEvent).catch((error) => {
-      console.error("Supabase real-time update push failed:", error);
-      setToastMsg('⚠️ 雲端同步失敗，變更可能只存在本機，請確認網路連線後重試。');
+    const saveId = ++latestSaveIdRef.current;
+
+    saveEventChanges(previous, updatedEvent).then((saved) => {
+      // 若之後又有新的變更，保留較新的畫面狀態，由最後一次儲存負責更新
+      if (saveId !== latestSaveIdRef.current) return;
+      setEvents((prev) => {
+        const next = prev.map((e) => (e.id === saved.id ? saved : e));
+        localStorage.setItem('sharesettle_events', JSON.stringify(next));
+        return next;
+      });
+    }).catch((error) => {
+      console.error("Failed to save event changes:", error);
+      const isConflict = error instanceof EventConflictError;
+      setToastMsg(isConflict
+        ? `⚠️ ${error.message}`
+        : '⚠️ 雲端同步失敗，變更可能只存在本機，請確認網路連線後重試。');
       setShowToast(true);
-      setTimeout(() => setShowToast(false), 4000);
+      setTimeout(() => setShowToast(false), isConflict ? 6000 : 4000);
+
+      if (isConflict) {
+        // 無法合併的變更不保留，改為顯示雲端最新內容
+        fetchUserEvents().then(saveEventsToStorage).catch((e) => console.error("Failed to reload events", e));
+      }
     });
   };
 
@@ -402,7 +424,7 @@ function App() {
 
         if (changed) {
           // 同步更新到 Supabase
-          updateEventMembers(evt.id, newMembers).catch((error) => {
+          saveEventChanges(evt, { ...evt, members: newMembers }).catch((error) => {
             console.error("Failed to sync payment methods to event:", error);
           });
           return { ...evt, members: newMembers };

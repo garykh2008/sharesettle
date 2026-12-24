@@ -4,7 +4,7 @@ import type { UserSession, SplitEvent } from '../types';
 import { compressImage } from '../utils';
 import { uploadPublicFile } from '../api/storage';
 import { updateNameAndAvatar } from '../api/profiles';
-import { updateEventMembers } from '../api/events';
+import { saveEventChanges } from '../api/events';
 
 interface ProfileModalProps {
   isOpen: boolean;
@@ -129,7 +129,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             (m) => m.email.toLowerCase() === currentUser.email.toLowerCase() && (m.name !== name.trim() || m.avatarUrl !== finalAvatarUrl)
           );
           if (hasChangedName) {
-            await updateEventMembers(evt.id, evt.members);
+            await saveEventChanges(oldEvt, evt);
           }
         }
       }

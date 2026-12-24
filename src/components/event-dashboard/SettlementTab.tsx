@@ -219,7 +219,7 @@ export const SettlementTab: React.FC<SettlementTabProps> = ({
         </div>
         <p style={{ fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '16px', marginTop: '4px' }}>
           {event.settlements && event.settlements.length > 0
-            ? '請點選「確認支付」以更新轉帳記錄。付款按鈕僅在您切換至該付款人視角時顯示。'
+            ? '付款人或收款人都可以確認；付款人為臨時成員時，任何成員皆可代為確認。'
             : '系統已自動計算並最佳化簡化轉帳路徑，以減少不必要的轉帳次數。'}
         </p>
 
@@ -243,6 +243,9 @@ export const SettlementTab: React.FC<SettlementTabProps> = ({
 
               const isPayer = tx.fromId === activeEventMember?.id;
               const isReceiver = tx.toId === activeEventMember?.id;
+              // 臨時成員沒有帳號可登入，需由其他成員代為確認，否則活動無法結清
+              const payer = event.members.find((m) => m.id === tx.fromId);
+              const canConfirm = isPayer || isReceiver || !payer?.email;
 
               const receiver = event.members.find(m => m.id === tx.toId);
               const receiverMethods = receiver?.paymentMethods || [];
@@ -316,7 +319,7 @@ export const SettlementTab: React.FC<SettlementTabProps> = ({
                       </span>
                     ) : (
                       <>
-                        {isPayer ? (
+                        {canConfirm ? (
                           <button
                             className="btn btn-emerald"
                             onClick={() => {
@@ -333,7 +336,7 @@ export const SettlementTab: React.FC<SettlementTabProps> = ({
                             }}
                             style={{ padding: '6px 12px', fontSize: '13px' }}
                           >
-                            確認支付
+                            {isPayer ? '確認支付' : isReceiver ? '確認已收款' : '代為確認'}
                           </button>
                         ) : (
                           <span className="badge badge-warning" style={{ padding: '4px 8px' }}>

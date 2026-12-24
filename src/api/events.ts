@@ -1,4 +1,5 @@
 import { supabase } from '../supabase';
+import { EventConflictError, mergeEvent } from '../eventMerge';
 import type { Currency, Expense, Member, SettlementRecord, SplitEvent } from '../types';
 
 // Supabase events 資料表的原始 row 型別 (snake_case)
@@ -16,6 +17,7 @@ export interface EventRow {
   expenses?: Expense[];
   settlements?: SettlementRecord[];
   created_at: string;
+  updated_at?: string;
 }
 
 // 將 Supabase events row (snake_case) 對應為前端 SplitEvent 領域模型 (camelCase)
@@ -63,6 +65,8 @@ export async function fetchUserEvents(): Promise<SplitEvent[]> {
     .order('created_at', { ascending: false });
 
   if (error) throw error;
+  // 畫面將改以雲端資料為準，先前未同步的變更起點不再適用
+  unsyncedBases.clear();
   return (data || []).map(mapEventRow);
 }
 
@@ -75,25 +79,53 @@ export async function insertEvent(event: SplitEvent): Promise<void> {
   if (error) throw error;
 }
 
-// 更新既有活動的完整內容
-export async function updateEventRemote(event: SplitEvent): Promise<void> {
-  const { error } = await supabase
-    .from('events')
-    .update({
-      ...toEventRowPayload(event),
-      updated_at: new Date().toISOString(),
-    })
-    .eq('id', event.id);
-  if (error) throw error;
+const MAX_SAVE_ATTEMPTS = 5;
+
+async function saveOnce(base: SplitEvent, mine: SplitEvent): Promise<SplitEvent> {
+  for (let attempt = 0; attempt < MAX_SAVE_ATTEMPTS; attempt++) {
+    const { data, error } = await supabase.from('events').select('*').eq('id', mine.id).maybeSingle();
+    if (error) throw error;
+    if (!data) throw new EventConflictError('此活動已被刪除，或您已不在成員名單中。');
+
+    const merged = mergeEvent(base, mine, mapEventRow(data));
+
+    // 僅在雲端資料自讀取後未再變動時才寫入 (樂觀鎖)，否則重新讀取並合併
+    // 使用 count 而非 select 取得結果，因為拒絕邀請後使用者可能已無權讀取該筆資料
+    const update = supabase
+      .from('events')
+      .update({ ...toEventRowPayload(merged), updated_at: new Date().toISOString() }, { count: 'exact' })
+      .eq('id', mine.id);
+    const { error: updateError, count } = await (data.updated_at
+      ? update.eq('updated_at', data.updated_at)
+      : update.is('updated_at', null));
+    if (updateError) throw updateError;
+    if (count !== 0) return merged;
+  }
+  throw new Error('Event save did not apply: concurrent updates or missing permission');
 }
 
-// 僅更新活動的成員名單 (用於個人資料變更時同步姓名/大頭貼/收款方式)
-export async function updateEventMembers(eventId: string, members: Member[]): Promise<void> {
-  const { error } = await supabase
-    .from('events')
-    .update({ members })
-    .eq('id', eventId);
-  if (error) throw error;
+let saveQueue: Promise<unknown> = Promise.resolve();
+
+// 因網路等問題儲存失敗的活動，記住變更起點，讓下一次儲存一併送出先前的變更
+const unsyncedBases = new Map<string, SplitEvent>();
+
+// 將「base → mine」的變更合併進雲端最新資料後寫入，回傳合併結果。
+// 同一裝置的儲存依序執行，避免連續操作互相競爭。
+export function saveEventChanges(base: SplitEvent, mine: SplitEvent): Promise<SplitEvent> {
+  const result = saveQueue.then(async () => {
+    const effectiveBase = unsyncedBases.get(mine.id) ?? base;
+    try {
+      const saved = await saveOnce(effectiveBase, mine);
+      unsyncedBases.delete(mine.id);
+      return saved;
+    } catch (error) {
+      if (error instanceof EventConflictError) unsyncedBases.delete(mine.id);
+      else unsyncedBases.set(mine.id, effectiveBase);
+      throw error;
+    }
+  });
+  saveQueue = result.catch(() => {});
+  return result;
 }
 
 // 刪除/退出雲端活動 (受 RLS 安全限制，防範越權刪除)

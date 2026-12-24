@@ -479,6 +479,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({
         }}
         onSave={handleSaveExpense}
         members={event.members}
+        currentMemberId={activeEventMember?.id}
         expenseToEdit={expenseToEdit}
         supportedCurrencies={event.supportedCurrencies}
         defaultCurrency={event.settlementCurrency || event.defaultCurrency || 'TWD'}

@@ -9,6 +9,7 @@ interface ExpenseModalProps {
   onClose: () => void;
   onSave: (expense: Omit<Expense, 'id'> & { id?: string }) => void;
   members: Member[];
+  currentMemberId?: string;
   expenseToEdit?: Expense | null;
   supportedCurrencies: Currency[];
   defaultCurrency: Currency;
@@ -20,6 +21,7 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
   onClose,
   onSave,
   members,
+  currentMemberId,
   expenseToEdit,
   supportedCurrencies,
   defaultCurrency,
@@ -47,7 +49,9 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
   const [uploading, setUploading] = useState(false);
 
   // 載入編輯資料或初始化
+  // 僅在開啟視窗或切換編輯對象時執行；members 會隨即時同步更新，若列為依賴會清空填寫中的內容
   useEffect(() => {
+    if (!isOpen) return;
     if (expenseToEdit) {
       // 取得目前有效的成員 ID 集合（用於過濾殘留的舊 temp ID）
       const validMemberIds = new Set(members.map((m) => m.id));
@@ -98,7 +102,7 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
       setReceiptFiles([]);
       setLocalPreviewUrls([]);
       setAmountStr('');
-      setPaidById(members[0]?.id || '');
+      setPaidById(currentMemberId || members[0]?.id || '');
       setCurrency(defaultCurrency);
       setDate(new Date().toISOString().substring(0, 10));
       setSplitType('equal');
@@ -117,7 +121,16 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
         memberIds: []
       }]);
     }
-  }, [expenseToEdit, isOpen, members, defaultCurrency]);
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [expenseToEdit, isOpen]);
+
+  // 填寫期間若有成員被移除，僅清掉對該成員的選取，保留其餘內容
+  useEffect(() => {
+    const validIds = new Set(members.map((m) => m.id));
+    setPaidById((prev) => (validIds.has(prev) ? prev : ''));
+    setSelectedMemberIds((prev) => prev.filter((id) => validIds.has(id)));
+    setItemInputs((prev) => prev.map((it) => ({ ...it, memberIds: it.memberIds.filter((id) => validIds.has(id)) })));
+  }, [members]);
 
   if (!isOpen) return null;
 
