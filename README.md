@@ -86,6 +86,7 @@ ShareSettle 是一款專為旅遊、聚餐等多人活動設計的**分帳記帳
 ```
 src/
 ├── components/
+│   ├── Logo.tsx             # 品牌標誌
 │   ├── LoginScreen.tsx      # 登入 / 註冊畫面
 │   ├── JoinScreen.tsx       # 分享連結的加入畫面（免註冊）
 │   ├── EventSelector.tsx    # 活動列表主頁（含使用者卡片、邀請管理）

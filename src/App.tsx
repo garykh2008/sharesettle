@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import type { Session } from '@supabase/supabase-js';
+import { Logo } from './components/Logo';
 import { LoginScreen } from './components/LoginScreen';
 import { ThemeSelect } from './components/ThemeSelect';
 import { JoinScreen } from './components/JoinScreen';
@@ -7,7 +8,7 @@ import { EventSelector } from './components/EventSelector';
 import { EventDashboard } from './components/EventDashboard';
 import { AdminDashboard } from './components/AdminDashboard';
 import type { SplitEvent, UserSession, Member, PaymentMethod, Currency } from './types';
-import { ShieldCheck, CheckCircle2 } from 'lucide-react';
+import { CheckCircle2 } from 'lucide-react';
 import { supabase } from './supabase';
 import {
   fetchUserEvents,
@@ -539,19 +540,10 @@ function App() {
 
   return (
     <>
-      <svg width="0" height="0" style={{ position: 'absolute' }}>
-        <defs>
-          <linearGradient id="indigo-emerald-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" style={{ stopColor: 'var(--accent-from)' }} />
-            <stop offset="100%" style={{ stopColor: 'var(--accent-to)' }} />
-          </linearGradient>
-        </defs>
-      </svg>
-
       <div className="app-container">
         <header className="header">
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <ShieldCheck size={24} style={{ stroke: 'url(#indigo-emerald-grad)' }} />
+            <Logo size={26} />
             <span style={{ fontWeight: 'bold', fontSize: '18px' }} className="title-gradient">
               ShareSettle
             </span>

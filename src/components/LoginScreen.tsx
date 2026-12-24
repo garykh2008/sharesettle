@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Mail, User, ShieldCheck, Lock, HelpCircle } from 'lucide-react';
+import { Mail, User, Lock, HelpCircle } from 'lucide-react';
 import { supabase } from '../supabase';
+import { Logo } from './Logo';
 import { HelpModal } from './HelpModal';
 
 interface LoginScreenProps {
@@ -81,7 +82,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onBackToJoin }) => {
     <div className="animate-fade-in" style={{ padding: '20px', display: 'flex', flexDirection: 'column', justifyContent: 'center', minHeight: 'calc(100vh - 100px)' }}>
       <div className="card-glass" style={{ padding: '32px 24px', textAlign: 'center' }}>
         <div style={{ display: 'inline-flex', padding: '16px', borderRadius: '50%', background: 'rgba(var(--primary-rgb), 0.15)', marginBottom: '20px', border: '1px solid rgba(var(--primary-rgb), 0.2)' }}>
-          <ShieldCheck size={40} className="title-gradient" style={{ stroke: 'url(#indigo-emerald-grad)' }} />
+          <Logo size={48} />
         </div>
 
         <h1 style={{ fontSize: '28px', marginBottom: '8px' }}>
