@@ -16,7 +16,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
   return (
     <div className="modal-overlay animate-fade-in" style={{ zIndex: 1100 }}>
       <div className="modal-content animate-scale-up" style={{ maxWidth: '520px', maxHeight: '90vh', display: 'flex', flexDirection: 'column', padding: 0, overflow: 'hidden' }}>
-        <div className="modal-header" style={{ borderBottom: '1px solid rgba(255,255,255,0.05)', padding: '16px 20px' }}>
+        <div className="modal-header" style={{ borderBottom: '1px solid rgba(var(--overlay-rgb), 0.05)', padding: '16px 20px' }}>
           <h2 style={{ fontSize: '18px', display: 'flex', alignItems: 'center', gap: '8px', margin: 0 }}>
             <BookOpen className="title-gradient" size={20} />
             使用說明與功能引導
@@ -27,7 +27,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
         </div>
 
         {/* 說明分頁導覽 */}
-        <div style={{ display: 'flex', borderBottom: '1px solid rgba(255,255,255,0.05)', background: 'rgba(255,255,255,0.01)' }}>
+        <div style={{ display: 'flex', borderBottom: '1px solid rgba(var(--overlay-rgb), 0.05)', background: 'rgba(var(--overlay-rgb), 0.01)' }}>
           <button
             className={`tab-btn ${activeTab === 'start' ? 'active' : ''}`}
             onClick={() => setActiveTab('start')}
@@ -93,22 +93,22 @@ export const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
               <h3 style={{ fontSize: '15px', fontWeight: 'bold', color: 'var(--color-primary-light)', margin: '0 0 2px 0' }}>⚖️ 四種分帳模式，滿足所有記帳場景</h3>
               
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                <div className="card-glass" style={{ padding: '12px', background: 'rgba(255,255,255,0.01)' }}>
+                <div className="card-glass" style={{ padding: '12px', background: 'rgba(var(--overlay-rgb), 0.01)' }}>
                   <div style={{ fontWeight: 'bold', color: 'var(--text-primary)', marginBottom: '3px' }}>1. 👥 每人平分</div>
                   <div style={{ fontSize: '12.5px', color: 'var(--text-secondary)' }}>最常見的預設模式。金額會平均分配給活動中的所有成員。</div>
                 </div>
                 
-                <div className="card-glass" style={{ padding: '12px', background: 'rgba(255,255,255,0.01)' }}>
+                <div className="card-glass" style={{ padding: '12px', background: 'rgba(var(--overlay-rgb), 0.01)' }}>
                   <div style={{ fontWeight: 'bold', color: 'var(--text-primary)', marginBottom: '3px' }}>2. 🎯 部分平分</div>
                   <div style={{ fontSize: '12.5px', color: 'var(--text-secondary)' }}>若某筆消費僅由部分人分攤（例如某些人喝酒、部分人吃素），可勾選指定特定的成員進行均分。</div>
                 </div>
                 
-                <div className="card-glass" style={{ padding: '12px', background: 'rgba(255,255,255,0.01)' }}>
+                <div className="card-glass" style={{ padding: '12px', background: 'rgba(var(--overlay-rgb), 0.01)' }}>
                   <div style={{ fontWeight: 'bold', color: 'var(--text-primary)', marginBottom: '3px' }}>3. ✏️ 個別自訂</div>
                   <div style={{ fontSize: '12.5px', color: 'var(--text-secondary)' }}>手動為每位成員輸入特定分攤金額。例如：A 付 $20、B 付 $30 等。</div>
                 </div>
                 
-                <div className="card-glass" style={{ padding: '12px', background: 'rgba(255,255,255,0.01)' }}>
+                <div className="card-glass" style={{ padding: '12px', background: 'rgba(var(--overlay-rgb), 0.01)' }}>
                   <div style={{ fontWeight: 'bold', color: 'var(--text-primary)', marginBottom: '3px' }}>4. 📋 明細分攤（項目計價）</div>
                   <div style={{ fontSize: '12.5px', color: 'var(--text-secondary)' }}>適合超市採購或合點菜色。可以逐筆新增子項目與價格，並勾選該項目由誰平分，系統會自動歸納每人應付總額。</div>
                 </div>
@@ -150,7 +150,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
           )}
         </div>
 
-        <div className="modal-footer" style={{ borderTop: '1px solid rgba(255,255,255,0.05)', display: 'flex', justifyContent: 'flex-end', padding: '12px 20px', background: 'rgba(0,0,0,0.1)' }}>
+        <div className="modal-footer" style={{ borderTop: '1px solid rgba(var(--overlay-rgb), 0.05)', display: 'flex', justifyContent: 'flex-end', padding: '12px 20px', background: 'rgba(var(--overlay-rgb), 0.02)' }}>
           <button className="btn btn-primary" onClick={onClose} style={{ padding: '8px 24px', fontSize: '13px' }}>
             我知道了
           </button>

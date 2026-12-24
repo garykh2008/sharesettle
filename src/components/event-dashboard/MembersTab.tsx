@@ -202,7 +202,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({ event, allEvents, curren
                         width: '18px',
                         height: '18px',
                         borderRadius: '50%',
-                        background: 'var(--gradient-primary)',
+                        background: 'var(--gradient-primary)', color: '#fff',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -290,14 +290,14 @@ export const MembersTab: React.FC<MembersTabProps> = ({ event, allEvents, curren
                     width: '36px',
                     height: '36px',
                     borderRadius: '50%',
-                    background: 'var(--gradient-primary)',
+                    background: 'var(--gradient-primary)', color: '#fff',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     fontWeight: 'bold',
                     fontSize: '15px',
                     overflow: 'hidden',
-                    border: '1px solid rgba(255,255,255,0.05)',
+                    border: '1px solid rgba(var(--overlay-rgb), 0.05)',
                     flexShrink: 0,
                     cursor: m.avatarUrl ? 'pointer' : 'default'
                   }}
@@ -331,7 +331,7 @@ export const MembersTab: React.FC<MembersTabProps> = ({ event, allEvents, curren
                   {m.paymentMethods && m.paymentMethods.length > 0 && (
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '6px' }}>
                       {m.paymentMethods.map((pm, idx) => (
-                        <span key={idx} className="badge" style={{ fontSize: '10px', padding: '1px 5px', background: 'rgba(255,255,255,0.05)', color: 'var(--text-secondary)', border: '1px solid rgba(255,255,255,0.05)', textTransform: 'none' }}>
+                        <span key={idx} className="badge" style={{ fontSize: '10px', padding: '1px 5px', background: 'rgba(var(--overlay-rgb), 0.05)', color: 'var(--text-secondary)', border: '1px solid rgba(var(--overlay-rgb), 0.05)', textTransform: 'none' }}>
                           {pm.type === 'cash' && '💵 現金'}
                           {pm.type === 'transfer' && `🏦 轉帳 (${pm.bankCode})`}
                           {pm.type === 'linepay' && '💬 LinePay'}

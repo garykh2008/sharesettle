@@ -527,7 +527,7 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
                       padding: '9px 16px',
                       borderRadius: '20px',
                       border: `1px solid ${isPayer ? 'var(--color-primary)' : 'var(--border-color)'}`,
-                      background: isPayer ? 'var(--color-primary)' : 'rgba(255,255,255,0.03)',
+                      background: isPayer ? 'var(--color-primary)' : 'rgba(var(--overlay-rgb), 0.03)',
                       color: isPayer ? 'white' : 'var(--text-secondary)',
                       fontSize: '14px',
                       fontWeight: '600',
@@ -543,7 +543,7 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
 
           {/* 快速模式：說明存檔時會套用的分攤與日期設定 */}
           {mode === 'quick' && (
-            <div style={{ padding: '12px 14px', borderRadius: '10px', background: 'rgba(255,255,255,0.03)', fontSize: '14px' }}>
+            <div style={{ padding: '12px 14px', borderRadius: '10px', background: 'rgba(var(--overlay-rgb), 0.03)', fontSize: '14px' }}>
               <div style={{ fontWeight: '600' }}>{splitSummary}</div>
               <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '2px' }}>
                 {date === getToday() ? '今天' : date}
@@ -574,7 +574,7 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
                 borderRadius: '8px', 
                 padding: '16px', 
                 textAlign: 'center', 
-                background: 'rgba(255,255,255,0.02)',
+                background: 'rgba(var(--overlay-rgb), 0.02)',
                 position: 'relative'
               }}
             >
@@ -587,7 +587,7 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
                       <img 
                         src={url} 
                         alt="雲端收據" 
-                        style={{ maxHeight: '100px', borderRadius: '4px', border: '1px solid rgba(255,255,255,0.1)' }} 
+                        style={{ maxHeight: '100px', borderRadius: '4px', border: '1px solid rgba(var(--overlay-rgb), 0.1)' }} 
                       />
                       <button 
                         type="button" 
@@ -606,7 +606,7 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
                       <img 
                         src={previewUrl} 
                         alt="本機選取收據" 
-                        style={{ maxHeight: '100px', borderRadius: '4px', border: '1px solid rgba(255,255,255,0.1)' }} 
+                        style={{ maxHeight: '100px', borderRadius: '4px', border: '1px solid rgba(var(--overlay-rgb), 0.1)' }} 
                       />
                       <button 
                         type="button" 
@@ -672,7 +672,7 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
           {/* 分攤方式選擇 */}
           <div className="form-group">
             <label className="form-label">分攤方式</label>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', background: 'rgba(255,255,255,0.03)', padding: '4px', borderRadius: '10px', border: '1px solid var(--border-color)', marginBottom: '16px' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', background: 'rgba(var(--overlay-rgb), 0.03)', padding: '4px', borderRadius: '10px', border: '1px solid var(--border-color)', marginBottom: '16px' }}>
               <button
                 type="button"
                 className={`tab-btn ${splitType === 'equal' ? 'active' : ''}`}
@@ -738,7 +738,7 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                 {itemInputs.map((item, idx) => (
-                  <div key={item.id} style={{ background: 'rgba(255,255,255,0.02)', padding: '10px 12px', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
+                  <div key={item.id} style={{ background: 'rgba(var(--overlay-rgb), 0.02)', padding: '10px 12px', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
                     <div style={{ display: 'flex', gap: '8px', marginBottom: '8px' }}>
                       <input
                         type="text"
@@ -811,7 +811,7 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
           )}
 
           {/* 2. 成員最終分攤預覽列表 */}
-          <div style={{ background: 'rgba(255,255,255,0.02)', padding: '12px 16px', borderRadius: '12px', border: '1px solid var(--border-color)' }}>
+          <div style={{ background: 'rgba(var(--overlay-rgb), 0.02)', padding: '12px 16px', borderRadius: '12px', border: '1px solid var(--border-color)' }}>
             <h4 style={{ fontSize: '14px', marginBottom: '12px', color: 'var(--text-secondary)' }}>
               {splitType === 'itemized' 
                 ? '明細分攤與小費分配預覽' 
@@ -824,7 +824,7 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
               const formattedPreview = preview ? preview.amount.toFixed(2) : '0.00';
 
               return (
-                <div key={m.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid rgba(255,255,255,0.03)' }}>
+                <div key={m.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid rgba(var(--overlay-rgb), 0.03)' }}>
                   
                   {/* 成員選擇按鈕 (適用於部分平分) */}
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -899,7 +899,7 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
 
             {/* 小費分配統計欄位 */}
             {isAutoTipMode && totalAmount > 0 && (
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '12px', fontSize: '12px', color: 'var(--text-secondary)', background: 'rgba(255,255,255,0.02)', padding: '8px', borderRadius: '6px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '12px', fontSize: '12px', color: 'var(--text-secondary)', background: 'rgba(var(--overlay-rgb), 0.02)', padding: '8px', borderRadius: '6px' }}>
                 <span>基礎總計: {baseAmountsSum.toFixed(2)}</span>
                 <span style={{ color: 'var(--color-secondary-light)' }}>計算小費: {calculatedTip.toFixed(2)}</span>
                 <span>總帳單: {totalAmount.toFixed(2)}</span>
@@ -908,7 +908,7 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
 
             {/* 明細或自訂加總統計 (無小費時) */}
             {!isAutoTipMode && (splitType === 'custom' || splitType === 'itemized') && totalAmount > 0 && (
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '12px', fontSize: '12px', color: 'var(--text-secondary)', background: 'rgba(255,255,255,0.02)', padding: '8px', borderRadius: '6px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '12px', fontSize: '12px', color: 'var(--text-secondary)', background: 'rgba(var(--overlay-rgb), 0.02)', padding: '8px', borderRadius: '6px' }}>
                 <span>分配合計: {baseAmountsSum.toFixed(2)}</span>
                 <span style={{ 
                   fontWeight: 'bold', 

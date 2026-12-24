@@ -142,9 +142,9 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({
         )}
 
         {event.expenses.length > 0 && (
-          <div className="card-glass animate-fade-in" style={{ display: 'flex', gap: '10px', padding: '10px 14px', marginBottom: '10px', alignItems: 'center', flexWrap: 'wrap', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)' }}>
+          <div className="card-glass animate-fade-in" style={{ display: 'flex', gap: '10px', padding: '10px 14px', marginBottom: '10px', alignItems: 'center', flexWrap: 'wrap', background: 'rgba(var(--overlay-rgb), 0.02)', border: '1px solid rgba(var(--overlay-rgb), 0.05)' }}>
             {/* 搜尋輸入框 */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flex: '2 1 200px', background: 'rgba(0,0,0,0.2)', padding: '6px 10px', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.05)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flex: '2 1 200px', background: 'rgba(var(--overlay-rgb), 0.04)', padding: '6px 10px', borderRadius: '6px', border: '1px solid rgba(var(--overlay-rgb), 0.05)' }}>
               <Search size={14} style={{ color: 'var(--text-muted)' }} />
               <input
                 type="text"
@@ -245,14 +245,14 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({
                             width: '18px',
                             height: '18px',
                             borderRadius: '50%',
-                            background: 'var(--gradient-primary)',
+                            background: 'var(--gradient-primary)', color: '#fff',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
                             fontWeight: 'bold',
                             fontSize: '9px',
                             overflow: 'hidden',
-                            border: '1px solid rgba(255,255,255,0.05)',
+                            border: '1px solid rgba(var(--overlay-rgb), 0.05)',
                             flexShrink: 0,
                             cursor: event.members.find(member => member.id === exp.paidById)?.avatarUrl ? 'pointer' : 'default'
                           }}
@@ -300,15 +300,15 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({
 
                   {/* 展開之分攤詳細清單 */}
                   {isExpanded ? (
-                    <div className="animate-fade-in" style={{ marginTop: '14px', paddingTop: '12px', borderTop: '1px solid rgba(255,255,255,0.04)', fontSize: '13px' }}>
+                    <div className="animate-fade-in" style={{ marginTop: '14px', paddingTop: '12px', borderTop: '1px solid rgba(var(--overlay-rgb), 0.04)', fontSize: '13px' }}>
 
                       {/* 品項明細顯示 */}
                       {exp.items && exp.items.length > 0 && (
-                        <div style={{ marginBottom: '12px', background: 'rgba(255, 255, 255, 0.02)', padding: '10px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.03)' }}>
+                        <div style={{ marginBottom: '12px', background: 'rgba(var(--overlay-rgb), 0.02)', padding: '10px', borderRadius: '8px', border: '1px solid rgba(var(--overlay-rgb), 0.03)' }}>
                           <div style={{ color: 'var(--text-secondary)', marginBottom: '6px', fontWeight: '600', fontSize: '12px' }}>品項細項明細：</div>
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12px' }}>
                             {exp.items.map((it) => (
-                              <div key={it.id} style={{ display: 'flex', flexDirection: 'column', padding: '4px 0', borderBottom: '1px dashed rgba(255,255,255,0.05)' }}>
+                              <div key={it.id} style={{ display: 'flex', flexDirection: 'column', padding: '4px 0', borderBottom: '1px dashed rgba(var(--overlay-rgb), 0.05)' }}>
                                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                                   <span style={{ fontWeight: '500' }}>{it.name}</span>
                                   <span style={{ fontWeight: 'bold' }}>{expCurrencySym}{it.amount.toFixed(2)}</span>
@@ -344,14 +344,14 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({
                                     width: '18px',
                                     height: '18px',
                                     borderRadius: '50%',
-                                    background: 'var(--gradient-primary)',
+                                    background: 'var(--gradient-primary)', color: '#fff',
                                     display: 'flex',
                                     alignItems: 'center',
                                     justifyContent: 'center',
                                     fontWeight: 'bold',
                                     fontSize: '9px',
                                     overflow: 'hidden',
-                                    border: '1px solid rgba(255,255,255,0.05)',
+                                    border: '1px solid rgba(var(--overlay-rgb), 0.05)',
                                     flexShrink: 0,
                                     cursor: event.members.find(member => member.id === s.memberId)?.avatarUrl ? 'pointer' : 'default'
                                   }}
@@ -383,7 +383,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({
 
                       {/* 收據/憑證預覽 */}
                       {((exp.receiptUrls || []).filter(Boolean).length > 0 || exp.receiptUrl) && (
-                        <div style={{ marginTop: '14px', padding: '10px', background: 'rgba(255, 255, 255, 0.02)', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.03)' }}>
+                        <div style={{ marginTop: '14px', padding: '10px', background: 'rgba(var(--overlay-rgb), 0.02)', borderRadius: '8px', border: '1px solid rgba(var(--overlay-rgb), 0.03)' }}>
                           <div style={{ color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: '500' }}>收據/發票憑證：</div>
                           <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
                             {((exp.receiptUrls || []).filter(Boolean).length > 0
@@ -399,7 +399,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({
                                   cursor: 'pointer',
                                   borderRadius: '6px',
                                   overflow: 'hidden',
-                                  border: '1px solid rgba(255,255,255,0.1)',
+                                  border: '1px solid rgba(var(--overlay-rgb), 0.1)',
                                   lineHeight: 0
                                 }}
                               >
@@ -419,7 +419,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({
 
                       {/* 編輯與刪除按鈕 (結算中鎖定) */}
                       {(!event.settlements || event.settlements.length === 0) ? (
-                        <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', marginTop: '14px', paddingTop: '10px', borderTop: '1px solid rgba(255,255,255,0.03)' }}>
+                        <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', marginTop: '14px', paddingTop: '10px', borderTop: '1px solid rgba(var(--overlay-rgb), 0.03)' }}>
                           <button
                             className="btn btn-secondary"
                             onClick={() => {
@@ -439,7 +439,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({
                           </button>
                         </div>
                       ) : (
-                        <div style={{ textAlign: 'right', fontSize: '11px', color: 'var(--text-muted)', marginTop: '14px', paddingTop: '10px', borderTop: '1px solid rgba(255,255,255,0.03)' }}>
+                        <div style={{ textAlign: 'right', fontSize: '11px', color: 'var(--text-muted)', marginTop: '14px', paddingTop: '10px', borderTop: '1px solid rgba(var(--overlay-rgb), 0.03)' }}>
                           🔒 本筆交易已鎖定，解鎖後方可修改。
                         </div>
                       )}

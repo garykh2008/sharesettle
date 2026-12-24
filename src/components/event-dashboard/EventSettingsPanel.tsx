@@ -100,7 +100,7 @@ export const EventSettingsPanel: React.FC<EventSettingsPanelProps> = ({ event, o
         {/* 交易幣別與結算配置 */}
         <div className="form-group">
           <label className="form-label" style={{ fontSize: '12px' }}>支援交易幣別 (複選)</label>
-          <div style={{ display: 'flex', gap: '20px', background: 'rgba(255,255,255,0.02)', padding: '10px 14px', borderRadius: '8px', border: '1px solid var(--border-color)', marginBottom: '16px' }}>
+          <div style={{ display: 'flex', gap: '20px', background: 'rgba(var(--overlay-rgb), 0.02)', padding: '10px 14px', borderRadius: '8px', border: '1px solid var(--border-color)', marginBottom: '16px' }}>
             {(['TWD', 'USD', 'JPY'] as Currency[]).map((c) => {
               const isChecked = eventSupportedCurrencies.includes(c);
               return (

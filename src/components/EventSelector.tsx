@@ -194,7 +194,7 @@ export const EventSelector: React.FC<EventSelectorProps> = ({
           {evt.description}
         </p>
       )}
-      <div style={{ display: 'flex', gap: '16px', color: 'var(--text-muted)', fontSize: '12px', marginTop: '4px', borderTop: '1px solid rgba(255,255,255,0.03)', paddingTop: '10px' }}>
+      <div style={{ display: 'flex', gap: '16px', color: 'var(--text-muted)', fontSize: '12px', marginTop: '4px', borderTop: '1px solid rgba(var(--overlay-rgb), 0.03)', paddingTop: '10px' }}>
         <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
           <Users size={12} /> {evt.members.length} 位成員
         </span>
@@ -296,14 +296,14 @@ export const EventSelector: React.FC<EventSelectorProps> = ({
                 width: '40px', 
                 height: '40px', 
                 borderRadius: '50%', 
-                background: 'var(--gradient-primary)', 
+                background: 'var(--gradient-primary)', color: '#fff', 
                 display: 'flex', 
                 alignItems: 'center', 
                 justifyContent: 'center', 
                 fontWeight: 'bold', 
                 fontSize: '18px', 
                 overflow: 'hidden', 
-                border: '1px solid rgba(255,255,255,0.05)',
+                border: '1px solid rgba(var(--overlay-rgb), 0.05)',
                 cursor: currentUser.avatarUrl ? 'pointer' : 'default'
               }}
               title={currentUser.avatarUrl ? "點擊檢視大頭貼" : undefined}
@@ -328,8 +328,8 @@ export const EventSelector: React.FC<EventSelectorProps> = ({
                 width: '38px',
                 height: '38px',
                 borderRadius: '50%',
-                border: '1px solid rgba(255,255,255,0.1)',
-                background: notificationPermission === 'granted' ? 'rgba(16,185,129,0.12)' : 'rgba(255,255,255,0.05)',
+                border: '1px solid rgba(var(--overlay-rgb), 0.1)',
+                background: notificationPermission === 'granted' ? 'rgba(16,185,129,0.12)' : 'rgba(var(--overlay-rgb), 0.05)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -338,7 +338,7 @@ export const EventSelector: React.FC<EventSelectorProps> = ({
                 flexShrink: 0
               }}
             >
-              <Bell size={16} style={{ color: notificationPermission === 'granted' ? '#10b981' : 'var(--text-secondary)' }} />
+              <Bell size={16} style={{ color: notificationPermission === 'granted' ? 'var(--color-secondary)' : 'var(--text-secondary)' }} />
             </button>
 
             {/* 設定齒輪按鈕 */}
@@ -359,8 +359,8 @@ export const EventSelector: React.FC<EventSelectorProps> = ({
                 width: '38px',
                 height: '38px',
                 borderRadius: '50%',
-                border: `1px solid ${showMenu ? 'rgba(139,92,246,0.5)' : 'rgba(255,255,255,0.1)'}`,
-                background: showMenu ? 'rgba(139,92,246,0.15)' : 'rgba(255,255,255,0.05)',
+                border: `1px solid ${showMenu ? 'rgba(139,92,246,0.5)' : 'rgba(var(--overlay-rgb), 0.1)'}`,
+                background: showMenu ? 'rgba(139,92,246,0.15)' : 'rgba(var(--overlay-rgb), 0.05)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -375,7 +375,7 @@ export const EventSelector: React.FC<EventSelectorProps> = ({
         </div>
 
         {showPaymentEditor && (
-          <div className="animate-slide-up" style={{ marginTop: '4px', padding: '12px', borderRadius: '8px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)' }}>
+          <div className="animate-slide-up" style={{ marginTop: '4px', padding: '12px', borderRadius: '8px', background: 'rgba(var(--overlay-rgb), 0.02)', border: '1px solid rgba(var(--overlay-rgb), 0.05)' }}>
             <h4 style={{ fontSize: '13px', fontWeight: 'bold', marginBottom: '8px', color: 'var(--text-secondary)' }}>您的個人收款設定 (多選)</h4>
             
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -492,7 +492,7 @@ export const EventSelector: React.FC<EventSelectorProps> = ({
                 {userPaymentMethods.some(pm => pm.type === 'qrcode') && (
                   <div style={{ paddingLeft: '20px', marginTop: '6px' }}>
                     {userPaymentMethods.find(pm => pm.type === 'qrcode')?.qrCodeUrl ? (
-                      <div style={{ position: 'relative', width: '80px', height: '80px', borderRadius: '8px', overflow: 'hidden', border: '1px solid rgba(255,255,255,0.1)' }}>
+                      <div style={{ position: 'relative', width: '80px', height: '80px', borderRadius: '8px', overflow: 'hidden', border: '1px solid rgba(var(--overlay-rgb), 0.1)' }}>
                         <img src={userPaymentMethods.find(pm => pm.type === 'qrcode')?.qrCodeUrl} alt="QR Code" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                         <button
                           type="button"
@@ -709,7 +709,7 @@ export const EventSelector: React.FC<EventSelectorProps> = ({
             {/* 交易幣別與結算配置 */}
             <div className="form-group">
               <label className="form-label">支援交易幣別 (複選)</label>
-              <div style={{ display: 'flex', gap: '20px', background: 'rgba(255,255,255,0.02)', padding: '10px 14px', borderRadius: '8px', border: '1px solid var(--border-color)', marginBottom: '16px' }}>
+              <div style={{ display: 'flex', gap: '20px', background: 'rgba(var(--overlay-rgb), 0.02)', padding: '10px 14px', borderRadius: '8px', border: '1px solid var(--border-color)', marginBottom: '16px' }}>
                 {(['TWD', 'USD', 'JPY'] as Currency[]).map((c) => {
                   const isChecked = supportedCurrencies.includes(c);
                   return (
@@ -819,9 +819,9 @@ export const EventSelector: React.FC<EventSelectorProps> = ({
             right: `${menuPos.right}px`,
             minWidth: '160px',
             background: 'var(--bg-card)',
-            border: '1px solid rgba(255,255,255,0.12)',
+            border: '1px solid rgba(var(--overlay-rgb), 0.12)',
             borderRadius: '12px',
-            boxShadow: '0 12px 40px rgba(0,0,0,0.5)',
+            boxShadow: 'var(--shadow-popup)',
             backdropFilter: 'blur(20px)',
             zIndex: 9990,
             overflow: 'hidden',
@@ -846,14 +846,14 @@ export const EventSelector: React.FC<EventSelectorProps> = ({
                 padding: '10px 14px',
                 background: 'transparent',
                 border: 'none',
-                color: (item as { danger?: boolean }).danger ? '#f87171' : 'var(--text-primary)',
+                color: (item as { danger?: boolean }).danger ? 'var(--color-danger)' : 'var(--text-primary)',
                 fontSize: '14px',
                 cursor: 'pointer',
                 borderRadius: '8px',
                 textAlign: 'left',
                 transition: 'background 0.15s'
               }}
-              onMouseEnter={e => (e.currentTarget.style.background = 'rgba(255,255,255,0.06)')}
+              onMouseEnter={e => (e.currentTarget.style.background = 'rgba(var(--overlay-rgb), 0.06)')}
               onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
             >
               {item.icon}

@@ -175,12 +175,12 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 borderRadius: '50%', 
                 cursor: loading ? 'not-allowed' : 'pointer', 
                 overflow: 'hidden',
-                border: '2px solid rgba(255,255,255,0.08)',
+                border: '2px solid rgba(var(--overlay-rgb), 0.08)',
                 boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                background: 'rgba(255,255,255,0.02)'
+                background: 'rgba(var(--overlay-rgb), 0.02)'
               }}
             >
               {previewUrl ? (

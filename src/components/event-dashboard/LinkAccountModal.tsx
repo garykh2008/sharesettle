@@ -152,7 +152,7 @@ export const LinkAccountModal: React.FC<LinkAccountModalProps> = ({ event, targe
       onClick={onClose}
       style={{
         position: 'fixed', inset: 0,
-        background: 'rgba(0,0,0,0.7)',
+        background: 'var(--bg-backdrop)',
         backdropFilter: 'blur(6px)',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         zIndex: 9000, padding: '20px', boxSizing: 'border-box'
@@ -163,12 +163,12 @@ export const LinkAccountModal: React.FC<LinkAccountModalProps> = ({ event, targe
         onClick={(e) => e.stopPropagation()}
         style={{
           background: 'var(--bg-card)',
-          border: '1px solid rgba(255,255,255,0.1)',
+          border: '1px solid rgba(var(--overlay-rgb), 0.1)',
           borderRadius: '16px',
           padding: '28px 24px',
           width: '100%',
           maxWidth: '420px',
-          boxShadow: '0 20px 60px rgba(0,0,0,0.5)'
+          boxShadow: 'var(--shadow-popup)'
         }}
       >
         {/* 標題 */}
@@ -211,7 +211,7 @@ export const LinkAccountModal: React.FC<LinkAccountModalProps> = ({ event, targe
             borderRadius: '8px',
             padding: '10px 14px',
             fontSize: '13px',
-            color: '#f87171',
+            color: 'var(--color-danger)',
             marginBottom: '16px'
           }}>
             {linkError}

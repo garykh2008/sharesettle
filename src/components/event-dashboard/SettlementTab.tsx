@@ -132,7 +132,7 @@ export const SettlementTab: React.FC<SettlementTabProps> = ({
             const baseCurrency = event.settlementCurrency || event.defaultCurrency || 'TWD';
 
             return (
-              <div key={mb.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', borderBottom: '1px solid rgba(255,255,255,0.03)' }}>
+              <div key={mb.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', borderBottom: '1px solid rgba(var(--overlay-rgb), 0.03)' }}>
                 <span style={{ fontWeight: mb.id === activeEventMember?.id ? 'bold' : 'normal' }}>
                   {mb.name} {mb.id === activeEventMember?.id && <span style={{ fontSize: '10px', color: 'var(--color-primary-light)' }}>(您)</span>}
                 </span>
@@ -281,7 +281,7 @@ export const SettlementTab: React.FC<SettlementTabProps> = ({
                     {/* 收款方式展示 */}
                     {!tx.paid && (
                       receiverMethods && receiverMethods.length > 0 ? (
-                        <div style={{ marginTop: '8px', padding: '6px 10px', background: 'rgba(255,255,255,0.02)', borderRadius: '6px', fontSize: '11px', border: '1px dashed rgba(255,255,255,0.08)' }}>
+                        <div style={{ marginTop: '8px', padding: '6px 10px', background: 'rgba(var(--overlay-rgb), 0.02)', borderRadius: '6px', fontSize: '11px', border: '1px dashed rgba(var(--overlay-rgb), 0.08)' }}>
                           <div style={{ fontWeight: '600', color: 'var(--text-secondary)', marginBottom: '4px' }}>{toName} 的收款方式：</div>
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
                             {receiverMethods.map((pm, pmIdx) => (
@@ -295,7 +295,7 @@ export const SettlementTab: React.FC<SettlementTabProps> = ({
                                     <img
                                       src={pm.qrCodeUrl}
                                       alt="QR Code"
-                                      style={{ width: '32px', height: '32px', borderRadius: '4px', objectFit: 'cover', cursor: 'zoom-in', border: '1px solid rgba(255,255,255,0.2)' }}
+                                      style={{ width: '32px', height: '32px', borderRadius: '4px', objectFit: 'cover', cursor: 'zoom-in', border: '1px solid rgba(var(--overlay-rgb), 0.2)' }}
                                       onClick={(e) => {
                                         e.stopPropagation();
                                         onPreviewReceipt(pm.qrCodeUrl!);
@@ -412,7 +412,7 @@ export const SettlementTab: React.FC<SettlementTabProps> = ({
 
                           {/* 收款方式展示 */}
                           {receiverMethods && receiverMethods.length > 0 ? (
-                            <div style={{ marginTop: '8px', padding: '6px 10px', background: 'rgba(255,255,255,0.02)', borderRadius: '6px', fontSize: '11px', border: '1px dashed rgba(255,255,255,0.08)' }}>
+                            <div style={{ marginTop: '8px', padding: '6px 10px', background: 'rgba(var(--overlay-rgb), 0.02)', borderRadius: '6px', fontSize: '11px', border: '1px dashed rgba(var(--overlay-rgb), 0.08)' }}>
                               <div style={{ fontWeight: '600', color: 'var(--text-secondary)', marginBottom: '4px' }}>{toName} 的收款方式：</div>
                               <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
                                 {receiverMethods.map((pm, pmIdx) => (
@@ -426,7 +426,7 @@ export const SettlementTab: React.FC<SettlementTabProps> = ({
                                         <img
                                           src={pm.qrCodeUrl}
                                           alt="QR Code"
-                                          style={{ width: '32px', height: '32px', borderRadius: '4px', objectFit: 'cover', cursor: 'zoom-in', border: '1px solid rgba(255,255,255,0.2)' }}
+                                          style={{ width: '32px', height: '32px', borderRadius: '4px', objectFit: 'cover', cursor: 'zoom-in', border: '1px solid rgba(var(--overlay-rgb), 0.2)' }}
                                           onClick={(e) => {
                                             e.stopPropagation();
                                             onPreviewReceipt(pm.qrCodeUrl!);

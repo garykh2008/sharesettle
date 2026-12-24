@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-Hant">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -7,9 +7,18 @@
     <title>ShareSettle 雲端分帳記帳</title>
     <!-- PWA 配置 -->
     <link rel="manifest" href="/manifest.json" />
-    <meta name="theme-color" content="#1f2833" />
+    <meta name="theme-color" content="#FFFFFF" />
+    <!-- 畫面顯示前先套用外觀設定，避免閃爍 (規則與 src/theme.ts 相同) -->
+    <script>
+      (function () {
+        var saved = localStorage.getItem('sharesettle_theme');
+        var dark = saved === 'dark' || (saved === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        if (dark) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0B0F19');
+      })();
+    </script>
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="ShareSettle" />
     <link rel="apple-touch-icon" href="/favicon.svg" />
   </head>

@@ -94,7 +94,7 @@ export const JoinScreen: React.FC<JoinScreenProps> = ({ eventId, currentUser, on
     padding: '12px 14px', borderRadius: '10px', textAlign: 'left', fontFamily: 'inherit', fontSize: '15px',
     fontWeight: 600, cursor: 'pointer', color: 'var(--text-primary)',
     border: `1px solid ${active ? 'var(--color-primary)' : 'var(--border-color)'}`,
-    background: active ? 'rgba(99, 102, 241, 0.2)' : 'rgba(255,255,255,0.03)',
+    background: active ? 'rgba(99, 102, 241, 0.2)' : 'rgba(var(--overlay-rgb), 0.03)',
   });
 
   return (

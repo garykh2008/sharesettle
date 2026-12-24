@@ -98,7 +98,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onBackToJoin }) => {
         )}
 
         {/* 登入 / 註冊切換分頁 */}
-        <div style={{ display: 'flex', background: 'rgba(255,255,255,0.03)', borderRadius: '8px', padding: '4px', marginBottom: '24px', border: '1px solid rgba(255,255,255,0.05)' }}>
+        <div style={{ display: 'flex', background: 'rgba(var(--overlay-rgb), 0.03)', borderRadius: '8px', padding: '4px', marginBottom: '24px', border: '1px solid rgba(var(--overlay-rgb), 0.05)' }}>
           <button
             onClick={() => { setMode('login'); setError(''); }}
             style={{ flex: 1, padding: '8px', border: 'none', background: mode === 'login' ? 'var(--color-primary)' : 'transparent', color: mode === 'login' ? 'white' : 'var(--text-secondary)', borderRadius: '6px', fontSize: '14px', fontWeight: '600', cursor: 'pointer', transition: 'all 0.2s' }}

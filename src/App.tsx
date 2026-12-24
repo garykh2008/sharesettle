@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { LoginScreen } from './components/LoginScreen';
+import { ThemeSelect } from './components/ThemeSelect';
 import { JoinScreen } from './components/JoinScreen';
 import { EventSelector } from './components/EventSelector';
 import { EventDashboard } from './components/EventDashboard';
@@ -541,8 +542,8 @@ function App() {
       <svg width="0" height="0" style={{ position: 'absolute' }}>
         <defs>
           <linearGradient id="indigo-emerald-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#818CF8" />
-            <stop offset="100%" stopColor="#34D399" />
+            <stop offset="0%" style={{ stopColor: 'var(--accent-from)' }} />
+            <stop offset="100%" style={{ stopColor: 'var(--accent-to)' }} />
           </linearGradient>
         </defs>
       </svg>
@@ -555,7 +556,8 @@ function App() {
               ShareSettle
             </span>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <ThemeSelect />
             <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>v1.0.0</span>
           </div>
         </header>
