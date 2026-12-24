@@ -80,7 +80,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onBackToJoin }) => {
   return (
     <div className="animate-fade-in" style={{ padding: '20px', display: 'flex', flexDirection: 'column', justifyContent: 'center', minHeight: 'calc(100vh - 100px)' }}>
       <div className="card-glass" style={{ padding: '32px 24px', textAlign: 'center' }}>
-        <div style={{ display: 'inline-flex', padding: '16px', borderRadius: '50%', background: 'rgba(99, 102, 241, 0.15)', marginBottom: '20px', border: '1px solid rgba(99, 102, 241, 0.2)' }}>
+        <div style={{ display: 'inline-flex', padding: '16px', borderRadius: '50%', background: 'rgba(var(--primary-rgb), 0.15)', marginBottom: '20px', border: '1px solid rgba(var(--primary-rgb), 0.2)' }}>
           <ShieldCheck size={40} className="title-gradient" style={{ stroke: 'url(#indigo-emerald-grad)' }} />
         </div>
 

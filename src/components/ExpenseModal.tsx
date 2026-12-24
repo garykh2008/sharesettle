@@ -443,7 +443,7 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
                       padding: '10px 8px',
                       borderRadius: '10px',
                       border: `1px solid ${isActive ? 'var(--color-primary)' : 'var(--border-color)'}`,
-                      background: isActive ? 'rgba(99, 102, 241, 0.18)' : 'transparent',
+                      background: isActive ? 'rgba(var(--primary-rgb), 0.18)' : 'transparent',
                       color: isActive ? 'var(--text-primary)' : 'var(--text-secondary)',
                       fontFamily: 'inherit',
                       cursor: 'pointer',
@@ -784,7 +784,7 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
                       {members.map(m => {
                         const isChecked = item.memberIds.includes(m.id);
                         return (
-                          <label key={m.id} style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', fontSize: '11px', cursor: 'pointer', background: isChecked ? 'rgba(99,102,241,0.1)' : 'transparent', padding: '1px 5px', borderRadius: '4px', border: '1px solid', borderColor: isChecked ? 'rgba(99,102,241,0.2)' : 'transparent' }}>
+                          <label key={m.id} style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', fontSize: '11px', cursor: 'pointer', background: isChecked ? 'rgba(var(--primary-rgb), 0.1)' : 'transparent', padding: '1px 5px', borderRadius: '4px', border: '1px solid', borderColor: isChecked ? 'rgba(var(--primary-rgb), 0.2)' : 'transparent' }}>
                             <input
                               type="checkbox"
                               checked={isChecked}

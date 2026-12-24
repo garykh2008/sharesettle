@@ -67,19 +67,19 @@ export const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
               
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '4px' }}>
                 <div style={{ display: 'flex', gap: '10px' }}>
-                  <div style={{ width: '22px', height: '22px', borderRadius: '50%', background: 'rgba(0,242,254,0.12)', color: 'var(--color-primary-light)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '11px', fontWeight: 'bold', flexShrink: 0 }}>1</div>
+                  <div style={{ width: '22px', height: '22px', borderRadius: '50%', background: 'rgba(var(--primary-rgb), 0.12)', color: 'var(--color-primary-light)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '11px', fontWeight: 'bold', flexShrink: 0 }}>1</div>
                   <div>
                     <strong>建立活動</strong>：在首頁點選「建立新活動」，輸入活動名稱、簡介並自訂您要支援的交易幣別與結算本位幣。
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: '10px' }}>
-                  <div style={{ width: '22px', height: '22px', borderRadius: '50%', background: 'rgba(0,242,254,0.12)', color: 'var(--color-primary-light)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '11px', fontWeight: 'bold', flexShrink: 0 }}>2</div>
+                  <div style={{ width: '22px', height: '22px', borderRadius: '50%', background: 'rgba(var(--primary-rgb), 0.12)', color: 'var(--color-primary-light)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '11px', fontWeight: 'bold', flexShrink: 0 }}>2</div>
                   <div>
                     <strong>邀請成員</strong>：進入活動後，點擊右上角「分享連結」，傳給您的朋友。他們點開後選自己的名字或輸入稱呼就能加入，不需要註冊。
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: '10px' }}>
-                  <div style={{ width: '22px', height: '22px', borderRadius: '50%', background: 'rgba(0,242,254,0.12)', color: 'var(--color-primary-light)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '11px', fontWeight: 'bold', flexShrink: 0 }}>3</div>
+                  <div style={{ width: '22px', height: '22px', borderRadius: '50%', background: 'rgba(var(--primary-rgb), 0.12)', color: 'var(--color-primary-light)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '11px', fontWeight: 'bold', flexShrink: 0 }}>3</div>
                   <div>
                     <strong>記帳與結清</strong>：點右下角「快速記帳」，填金額和項目就能存檔（預設由您付款、全員平分）；要改日期、附收據或換分攤方式，請用「詳細記帳」。旅程結束後，切換到「結算分析」進行鎖定，系統會自動規劃最少轉帳次數的建議方案。
                   </div>

@@ -60,7 +60,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBack }) => {
           <ArrowLeft size={20} />
         </button>
         <h2 style={{ fontSize: '20px', fontWeight: 'bold', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <ShieldCheck size={24} style={{ color: '#8b5cf6' }} />
+          <ShieldCheck size={24} style={{ color: 'var(--color-violet-text)' }} />
           系統管理後台
         </h2>
       </div>

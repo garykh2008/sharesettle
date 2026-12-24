@@ -359,8 +359,8 @@ export const EventSelector: React.FC<EventSelectorProps> = ({
                 width: '38px',
                 height: '38px',
                 borderRadius: '50%',
-                border: `1px solid ${showMenu ? 'rgba(139,92,246,0.5)' : 'rgba(var(--overlay-rgb), 0.1)'}`,
-                background: showMenu ? 'rgba(139,92,246,0.15)' : 'rgba(var(--overlay-rgb), 0.05)',
+                border: `1px solid ${showMenu ? 'rgba(var(--violet-rgb), 0.5)' : 'rgba(var(--overlay-rgb), 0.1)'}`,
+                background: showMenu ? 'rgba(var(--violet-rgb), 0.15)' : 'rgba(var(--overlay-rgb), 0.05)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -829,7 +829,7 @@ export const EventSelector: React.FC<EventSelectorProps> = ({
           }}
         >
           {[
-            ...(currentUser.isAdmin && onShowAdmin ? [{ icon: <ShieldCheck size={14} style={{ color: '#8b5cf6' }} />, label: '管理後台', onClick: () => { onShowAdmin(); setShowMenu(false); } }] : []),
+            ...(currentUser.isAdmin && onShowAdmin ? [{ icon: <ShieldCheck size={14} style={{ color: 'var(--color-violet-text)' }} />, label: '管理後台', onClick: () => { onShowAdmin(); setShowMenu(false); } }] : []),
             { icon: <User size={14} />, label: '個人資料', onClick: () => { onShowProfileModal(); setShowMenu(false); } },
             { icon: <CreditCard size={14} />, label: '收款設定', onClick: () => { setShowPaymentEditor(v => !v); setShowMenu(false); } },
             { icon: <HelpCircle size={14} />, label: '使用說明', onClick: () => { setShowHelp(true); setShowMenu(false); } },

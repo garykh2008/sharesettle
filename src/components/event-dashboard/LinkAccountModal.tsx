@@ -220,8 +220,8 @@ export const LinkAccountModal: React.FC<LinkAccountModalProps> = ({ event, targe
 
         {/* 說明 */}
         <div style={{
-          background: 'rgba(139,92,246,0.08)',
-          border: '1px solid rgba(139,92,246,0.15)',
+          background: 'rgba(var(--violet-rgb), 0.08)',
+          border: '1px solid rgba(var(--violet-rgb), 0.15)',
           borderRadius: '8px',
           padding: '10px 14px',
           fontSize: '12px',
