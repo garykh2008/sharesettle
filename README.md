@@ -151,7 +151,7 @@ alter table events replica identity full;
 alter publication supabase_realtime add table events;
 ```
 
-**⚠️ 管理員權限提醒**：[AdminDashboard](src/components/AdminDashboard.tsx) 只在前端依 `profiles.is_admin` 決定是否顯示管理後台入口，這**不是**存取控制——實際上任何登入使用者只要能組出對應的 Supabase 查詢，都能讀到 `events` 與 `profiles` 的所有 row，除非資料庫端有對應的 RLS policy 把「讀取全部 row」限制在 `is_admin = true` 的使用者。請務必在 Supabase 後台為這兩個 table 設定 RLS policy（例如：一般使用者只能讀取自己所屬活動 / 自己的 profile，`is_admin = true` 的使用者才能無限制讀取全部 row),不要只依賴前端的 `isAdmin` 判斷。
+**資料權限 (RLS)**：建立資料表與 Storage Bucket 後，請執行 [supabase/sql/security.sql](supabase/sql/security.sql)。未登入者無法讀取任何資料；登入者只能讀寫自己參與的活動與自己的個人資料；`profiles.is_admin = true` 的管理員可讀取全部資料。`is_admin` 無法由前端修改，只能在 Supabase 後台設定。
 
 ### 4. Storage Bucket
 
@@ -162,17 +162,7 @@ alter publication supabase_realtime add table events;
 | `avatars` | 使用者大頭貼 |
 | `receipts` | 記帳收據 / 發票照片 |
 
-**RLS Policy（avatars）**：
-
-```sql
--- 任何人可讀取
-create policy "avatars public read" on storage.objects
-  for select using (bucket_id = 'avatars');
-
--- 登入使用者可上傳自己的大頭貼
-create policy "avatars auth upload" on storage.objects
-  for insert with check (bucket_id = 'avatars' and auth.uid()::text = (storage.foldername(name))[1]);
-```
+Storage 的存取權限同樣由上述 `security.sql` 設定。
 
 ### 5. Email 通知（選用）
 
