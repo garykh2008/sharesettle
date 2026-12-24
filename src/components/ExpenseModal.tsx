@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Trash2, Plus, Upload, ChevronDown, ChevronUp } from 'lucide-react';
+import { X, Trash2, Plus, Upload, Zap, ClipboardList } from 'lucide-react';
 import type { Member, Expense, SplitType, ExpenseSplit, Currency } from '../types';
 import { round, calculateTipSplits, getCurrencySymbol, formatMoney, compressImage } from '../utils';
 import { uploadPublicFile } from '../api/storage';
@@ -9,6 +9,13 @@ const getToday = () => new Date().toLocaleDateString('sv-SE');
 
 const lastCurrencyKey = (eventId: string) => `sharesettle_last_currency_${eventId}`;
 
+export type ExpenseFormMode = 'quick' | 'detailed';
+
+const MODE_OPTIONS = [
+  { mode: 'quick', label: '快速', hint: '只填金額和項目', Icon: Zap },
+  { mode: 'detailed', label: '詳細', hint: '日期、收據、分攤方式', Icon: ClipboardList },
+] as const;
+
 interface ExpenseModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -16,6 +23,7 @@ interface ExpenseModalProps {
   members: Member[];
   currentMemberId?: string;
   expenseToEdit?: Expense | null;
+  initialMode?: ExpenseFormMode;
   supportedCurrencies: Currency[];
   defaultCurrency: Currency;
   eventId: string;
@@ -28,6 +36,7 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
   members,
   currentMemberId,
   expenseToEdit,
+  initialMode = 'quick',
   supportedCurrencies,
   defaultCurrency,
   eventId,
@@ -37,7 +46,7 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
   const [paidById, setPaidById] = useState('');
   const [currency, setCurrency] = useState<Currency>(defaultCurrency);
   const [date, setDate] = useState(getToday);
-  const [showMore, setShowMore] = useState(false);
+  const [mode, setMode] = useState<ExpenseFormMode>('quick');
   
   const [splitType, setSplitType] = useState<SplitType>('equal');
   // 記錄哪些成員被選中（適用於平分與部分平分）
@@ -58,7 +67,7 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
   // 僅在開啟視窗或切換編輯對象時執行；members 會隨即時同步更新，若列為依賴會清空填寫中的內容
   useEffect(() => {
     if (!isOpen) return;
-    setShowMore(!!expenseToEdit);
+    setMode(expenseToEdit ? 'detailed' : initialMode);
     if (expenseToEdit) {
       // 取得目前有效的成員 ID 集合（用於過濾殘留的舊 temp ID）
       const validMemberIds = new Set(members.map((m) => m.id));
@@ -410,7 +419,7 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
       <div className="modal-content animate-scale-up" style={{ maxHeight: '95vh' }}>
         <div className="modal-header">
           <h2 style={{ fontSize: '18px' }}>
-            {expenseToEdit ? '編輯帳目' : '新增帳目'}
+            {expenseToEdit ? '編輯帳目' : mode === 'quick' ? '快速記帳' : '詳細記帳'}
           </h2>
           <button className="btn btn-secondary btn-icon" onClick={onClose} style={{ width: '32px', height: '32px' }}>
             <X size={16} />
@@ -418,7 +427,39 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
         </div>
 
         <div className="modal-body">
-          {/* 快速記帳欄位：多數帳目只需要填這裡 */}
+          {/* 模式切換：切換時保留已填內容；編輯時一律顯示完整欄位 */}
+          {!expenseToEdit && (
+            <div role="radiogroup" aria-label="記帳模式" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '20px' }}>
+              {MODE_OPTIONS.map(({ mode: option, label, hint, Icon }) => {
+                const isActive = mode === option;
+                return (
+                  <button
+                    key={option}
+                    type="button"
+                    role="radio"
+                    aria-checked={isActive}
+                    onClick={() => setMode(option)}
+                    style={{
+                      padding: '10px 8px',
+                      borderRadius: '10px',
+                      border: `1px solid ${isActive ? 'var(--color-primary)' : 'var(--border-color)'}`,
+                      background: isActive ? 'rgba(99, 102, 241, 0.18)' : 'transparent',
+                      color: isActive ? 'var(--text-primary)' : 'var(--text-secondary)',
+                      fontFamily: 'inherit',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', fontSize: '15px', fontWeight: '600' }}>
+                      <Icon size={15} /> {label}
+                    </span>
+                    <span style={{ display: 'block', fontSize: '11px', marginTop: '2px', color: 'var(--text-secondary)' }}>{hint}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* 基本欄位：兩種模式共用 */}
           <div style={{ display: 'grid', gridTemplateColumns: '3fr 2fr', gap: '12px' }} className="form-group">
             <div>
               <label className="form-label" htmlFor="expense-amount">
@@ -500,27 +541,18 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
             </div>
           </div>
 
-          {/* 目前的分攤與日期設定摘要，點擊展開更多選項 */}
-          <button
-            type="button"
-            aria-expanded={showMore}
-            onClick={() => setShowMore((v) => !v)}
-            style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', padding: '12px 14px', borderRadius: '10px', border: '1px solid var(--border-color)', background: 'rgba(255,255,255,0.02)', color: 'var(--text-primary)', textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit' }}
-          >
-            <span>
-              <span style={{ display: 'block', fontSize: '14px', fontWeight: '600' }}>{splitSummary}</span>
-              <span style={{ display: 'block', fontSize: '12px', color: 'var(--text-secondary)', marginTop: '2px' }}>
+          {/* 快速模式：說明存檔時會套用的分攤與日期設定 */}
+          {mode === 'quick' && (
+            <div style={{ padding: '12px 14px', borderRadius: '10px', background: 'rgba(255,255,255,0.03)', fontSize: '14px' }}>
+              <div style={{ fontWeight: '600' }}>{splitSummary}</div>
+              <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '2px' }}>
                 {date === getToday() ? '今天' : date}
                 {receiptCount > 0 ? ` · ${receiptCount} 張收據` : ''}
-              </span>
-            </span>
-            <span style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '13px', color: 'var(--color-primary-light)', flexShrink: 0 }}>
-              {showMore ? '收合' : '更多選項'}
-              {showMore ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-            </span>
-          </button>
+              </div>
+            </div>
+          )}
 
-          {showMore && (
+          {mode === 'detailed' && (
           <div className="animate-fade-in" style={{ marginTop: '20px' }}>
           <div className="form-group">
             <label className="form-label" htmlFor="expense-date">交易日期</label>

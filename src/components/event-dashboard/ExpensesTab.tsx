@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { Plus, DollarSign, Search, ChevronDown, ChevronUp, Edit2, Trash2 } from 'lucide-react';
+import { ClipboardList, Zap, DollarSign, Search, ChevronDown, ChevronUp, Edit2, Trash2 } from 'lucide-react';
 import type { Currency, Expense, SplitEvent, UserSession } from '../../types';
 import { round, getCurrencySymbol } from '../../utils';
-import { ExpenseModal } from '../ExpenseModal';
+import { ExpenseModal, type ExpenseFormMode } from '../ExpenseModal';
 
 interface ExpensesTabProps {
   event: SplitEvent;
@@ -29,10 +29,17 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({
   };
 
   const [isExpenseModalOpen, setIsExpenseModalOpen] = useState(false);
+  const [newExpenseMode, setNewExpenseMode] = useState<ExpenseFormMode>('quick');
   const [expenseToEdit, setExpenseToEdit] = useState<Expense | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [filterMemberId, setFilterMemberId] = useState('');
   const [expandedExpenses, setExpandedExpenses] = useState<{ [id: string]: boolean }>({});
+
+  const openNewExpense = (mode: ExpenseFormMode) => {
+    setExpenseToEdit(null);
+    setNewExpenseMode(mode);
+    setIsExpenseModalOpen(true);
+  };
 
   // 取得成員名稱
   const getMemberName = (id: string) => {
@@ -110,14 +117,11 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({
           <h3 style={{ fontSize: '16px' }}>消費項目列表</h3>
           {(!event.settlements || event.settlements.length === 0) ? (
             <button
-              className="btn btn-primary"
-              onClick={() => {
-                setExpenseToEdit(null);
-                setIsExpenseModalOpen(true);
-              }}
-              style={{ padding: '8px 16px', fontSize: '14px', display: 'flex', alignItems: 'center', gap: '6px' }}
+              className="btn btn-secondary"
+              onClick={() => openNewExpense('detailed')}
+              style={{ padding: '8px 14px', fontSize: '14px', display: 'flex', alignItems: 'center', gap: '6px' }}
             >
-              <Plus size={14} /> 記一筆
+              <ClipboardList size={14} /> 詳細記帳
             </button>
           ) : (
             event.status === 'settled' ? (
@@ -181,7 +185,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({
             <DollarSign size={40} style={{ margin: '0 auto 12px', opacity: 0.3 }} />
             <p style={{ fontSize: '14px' }}>此活動目前沒有記帳項目。</p>
             <p style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '4px' }}>
-              請點擊右上角「記一筆」新增第一筆消費！
+              點右下角「快速記帳」，填金額和項目就能新增第一筆！
             </p>
           </div>
         ) : filteredExpenses.length === 0 ? (
@@ -460,13 +464,9 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({
       {event.members.length > 0 && (!event.settlements || event.settlements.length === 0) && (
         <button
           className="fab-btn"
-          onClick={() => {
-            setExpenseToEdit(null);
-            setIsExpenseModalOpen(true);
-          }}
-          title="記一筆"
+          onClick={() => openNewExpense('quick')}
         >
-          <Plus size={24} />
+          <Zap size={20} /> 快速記帳
         </button>
       )}
 
@@ -481,6 +481,7 @@ export const ExpensesTab: React.FC<ExpensesTabProps> = ({
         members={event.members}
         currentMemberId={activeEventMember?.id}
         expenseToEdit={expenseToEdit}
+        initialMode={newExpenseMode}
         supportedCurrencies={event.supportedCurrencies}
         defaultCurrency={event.settlementCurrency || event.defaultCurrency || 'TWD'}
         eventId={event.id}
