@@ -1,6 +1,7 @@
 import React from 'react';
 import { Users, CheckCircle2, Download, Share2 } from 'lucide-react';
 import type { Currency, SplitEvent, UserSession } from '../../types';
+import { SettlementShare } from './SettlementShare';
 import { calculateSettlements, convertCurrency, round, getCurrencySymbol } from '../../utils';
 
 interface SettlementTabProps {
@@ -222,6 +223,8 @@ export const SettlementTab: React.FC<SettlementTabProps> = ({
             ? '付款人或收款人都可以確認；付款人為臨時成員時，任何成員皆可代為確認。'
             : '系統已自動計算並最佳化簡化轉帳路徑，以減少不必要的轉帳次數。'}
         </p>
+
+        <SettlementShare event={event} notify={notify} />
 
         {/* 顯示結算進度 */}
         {event.settlements && event.settlements.length > 0 ? (
